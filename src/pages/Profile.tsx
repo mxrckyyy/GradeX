@@ -40,6 +40,10 @@ export function Profile() {
   async function handleSavePreferences() {
     setNotice(null)
     setError(null)
+    if (passingMark.trim() === '' || targetGrade.trim() === '') {
+      setError('Passing mark and target grade are required.')
+      return
+    }
     const p = Number(passingMark)
     const t = Number(targetGrade)
     if (!Number.isFinite(p) || !Number.isFinite(t) || p < 0 || p > 100 || t < 0 || t > 100) {

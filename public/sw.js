@@ -1,5 +1,5 @@
 /* Gradex service worker - app-shell caching only. No IndexedDB access. No academic data cached. */
-const VERSION = 'gradex-shell-v1';
+const VERSION = 'gradex-shell-__BUILD_ID__';
 const APP_SHELL_CACHE = VERSION;
 const APP_SHELL_URLS = [
   '/',

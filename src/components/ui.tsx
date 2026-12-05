@@ -112,6 +112,11 @@ export function Modal({
   const descriptionId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
   const lastFocused = useRef<HTMLElement | null>(null)
+  const onCloseRef = useRef(onClose)
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
 
   useEffect(() => {
     if (!open) return
@@ -121,7 +126,7 @@ export function Modal({
     const first = focusables()[0]
     ;(first ?? panel)?.focus()
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') { e.preventDefault(); onClose(); return }
+      if (e.key === 'Escape') { e.preventDefault(); onCloseRef.current(); return }
       if (e.key !== 'Tab') return
       const items = Array.from(focusables()).filter((el) => !el.hasAttribute('disabled'))
       if (items.length === 0) { e.preventDefault(); panel?.focus(); return }
@@ -136,13 +141,13 @@ export function Modal({
       document.removeEventListener('keydown', onKeyDown)
       lastFocused.current?.focus()
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 80, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
       <div onClick={onClose} aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'rgba(5,4,10,0.72)' }} />
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined} tabIndex={-1} className="card" style={{ position: 'relative', width: '100%', maxWidth: 560, maxHeight: 'calc(100vh - 32px)', overflow: 'auto', padding: 20, outline: 'none' }}>
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined} tabIndex={-1} className="card" style={{ position: 'relative', width: '100%', maxWidth: 560, maxHeight: 'calc(100dvh - 32px)', overflow: 'auto', padding: 20, outline: 'none' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, alignItems: 'flex-start', marginBottom: 16 }}>
           <div>
             <h3 id={titleId} style={{ margin: 0, fontSize: 20, lineHeight: '26px', fontWeight: 700 }}>{title}</h3>

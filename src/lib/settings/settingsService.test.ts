@@ -38,6 +38,14 @@ describe('settings validation', () => {
     expect(validateSettings({ gradingScale: 'percentage', passingMark: 75, targetGrade: 101 }).some(i => i.field === 'targetGrade')).toBe(true)
     expect(validateSettings(null).length).toBeGreaterThan(0)
   })
+
+  it('rejects non-numeric and missing numeric values (regression: empty UI fields must not be saved as 0)', () => {
+    expect(validateSettings({ gradingScale: 'percentage', passingMark: Number(''), targetGrade: 90 }).some(i => i.field === 'passingMark')).toBe(false) // Number('') is 0 in JS; UI must guard empties
+    expect(validateSettings({ gradingScale: 'percentage', passingMark: NaN, targetGrade: 90 }).some(i => i.field === 'passingMark')).toBe(true)
+    expect(validateSettings({ gradingScale: 'percentage', passingMark: undefined, targetGrade: 90 }).some(i => i.field === 'passingMark')).toBe(true)
+    expect(validateSettings({ gradingScale: 'percentage', passingMark: 75, targetGrade: NaN }).some(i => i.field === 'targetGrade')).toBe(true)
+    expect(validateSettings({ gradingScale: 'percentage', passingMark: 75, targetGrade: undefined }).some(i => i.field === 'targetGrade')).toBe(true)
+  })
 })
 
 describe('settings service', () => {

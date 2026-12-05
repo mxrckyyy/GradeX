@@ -30,12 +30,15 @@ describe('PWA manifest', () => {
 describe('Service worker source', () => {
   it('uses app-shell caching, navigation fallback, and safe updates', () => {
     const s = sw as string
-    expect(s).toContain("const VERSION = 'gradex-shell-v1'")
+    // Build replaces __BUILD_ID__ in dist/sw.js; source keeps a deterministic placeholder.
+    expect(s).toMatch(/const VERSION = 'gradex-shell-[A-Za-z0-9._-]+'/)
+    expect(s).toContain("const APP_SHELL_CACHE = VERSION")
     expect(s).toContain('cache.addAll(APP_SHELL_URLS)')
     expect(s).toContain("request.mode === 'navigate'")
     expect(s).toContain("cache.match('/index.html'")
     expect(s).toContain('SKIP_WAITING')
     expect(s).toContain('self.skipWaiting()')
+    expect(s).toContain("key.startsWith('gradex-shell-')")
     expect(s).toContain('caches.delete(key)')
     // Must not touch IndexedDB / academic data.
     expect(s).not.toContain('indexedDB')

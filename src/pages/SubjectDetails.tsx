@@ -256,7 +256,7 @@ export function SubjectDetails() {
         footer={<><Button variant="ghost" onClick={() => setEditOpen(false)} disabled={saving}>Cancel</Button><Button onClick={() => void saveSubjectEdit()} disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</Button></>}>
         {subjectForm ? (<>
           <Field label="Subject name" htmlFor="edit-sub-name"><Input id="edit-sub-name" value={subjectForm.name} onChange={(e) => setSubjectForm({ ...subjectForm, name: e.target.value })} /></Field>
-          <Field label="Units" htmlFor="edit-sub-units" hint="Number of academic units (greater than 0)."><Input id="edit-sub-units" type="number" min={1} step={1} value={subjectForm.units} onChange={(e) => setSubjectForm({ ...subjectForm, units: e.target.value })} /></Field>
+          <Field label="Units" htmlFor="edit-sub-units" hint="Number of academic units (greater than 0)."><Input id="edit-sub-units" type="number" min={1} step={1} aria-describedby="edit-sub-units-hint" value={subjectForm.units} onChange={(e) => setSubjectForm({ ...subjectForm, units: e.target.value })} /></Field>
           <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, color: 'var(--color-text-secondary)', marginBottom: 16 }}>
             <input type="checkbox" checked={subjectForm.excludeFromGWA} onChange={(e) => setSubjectForm({ ...subjectForm, excludeFromGWA: e.target.checked })} /> Exclude this subject from GWA
           </label>
@@ -300,7 +300,7 @@ export function SubjectDetails() {
             <Field label="Label" htmlFor="score-label"><Input id="score-label" value={scoreModal.label} onChange={(e) => setScoreModal({ ...scoreModal, label: e.target.value })} placeholder="e.g. Quiz 1" /></Field>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <Field label="Score" htmlFor="score-value" hint={scoreModal.notRecorded ? 'Marked as not recorded (null).' : 'Use 0 for an actual zero score.'}>
-                <Input id="score-value" type="number" min={0} disabled={scoreModal.notRecorded} value={scoreModal.score} onChange={(e) => setScoreModal({ ...scoreModal, score: e.target.value })} placeholder="e.g. 18" />
+                <Input id="score-value" type="number" min={0} disabled={scoreModal.notRecorded} aria-describedby="score-value-hint" value={scoreModal.score} onChange={(e) => setScoreModal({ ...scoreModal, score: e.target.value })} placeholder="e.g. 18" />
               </Field>
               <Field label="Max score" htmlFor="score-max"><Input id="score-max" type="number" min={1} value={scoreModal.maxScore} onChange={(e) => setScoreModal({ ...scoreModal, maxScore: e.target.value })} /></Field>
             </div>

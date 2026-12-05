@@ -1,0 +1,17 @@
+{
+  "stage": "8E",
+  "date": "2026-03-13",
+  "type": "desktop-http-smoke",
+  "origin": "http://127.0.0.1:4173 (vite preview, local production build)",
+  "checks": {
+    "GET /": 200,
+    "GET /manifest.webmanifest": 200,
+    "GET /sw.js": 200,
+    "GET /icons/icon-192.png": 200,
+    "GET /subjects (SPA route)": 200
+  },
+  "notes": [
+    "Limited HTTP smoke only. Confirms built app shell/manifest/SW/icon/SPA route are served by Vite preview.",
+    "Does not verify real browser install prompt, service worker lifecycle, offline mode, IndexedDB persistence, backup file picker behavior, or mobile touch/accessibility."
+  ]
+}

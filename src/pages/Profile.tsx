@@ -138,13 +138,13 @@ export function Profile() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: 16 }}>
         <Card style={{ gridColumn: 'span 12', padding: 20 }} className="profile-left">
           <SectionHeader title="Grading preferences" subtitle="Store-only in v1. Philippine transmutation is not implemented." />
-          <Field label="Grading scale" htmlFor="scale">
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <Field label="Grading scale">
+            <div role="group" aria-label="Grading scale" aria-describedby="scale-hint" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <Button type="button" variant={gradingScale === 'percentage' ? 'primary' : 'secondary'} size="sm" disabled={formDisabled} onClick={() => { setGradingScale('percentage'); setNotice(null) }} aria-pressed={gradingScale === 'percentage'}>Percentage</Button>
               <Button type="button" variant={gradingScale === 'philippine' ? 'primary' : 'secondary'} size="sm" disabled={formDisabled} onClick={() => { setGradingScale('philippine'); setNotice(null) }} aria-pressed={gradingScale === 'philippine'}>Philippine (stored)</Button>
             </div>
           </Field>
-          <p className="field-hint" style={{ marginTop: -8, marginBottom: 16 }}>Philippine scale selection is stored for future support only. No transmutation rules are applied in v1.</p>
+          <p className="field-hint" id="scale-hint" style={{ marginTop: -8, marginBottom: 16 }}>Philippine scale selection is stored for future support only. No transmutation rules are applied in v1.</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 12 }}>
             <Field label="Passing mark" htmlFor="passing"><Input id="passing" type="number" min={0} max={100} value={passingMark} disabled={formDisabled} onChange={(e) => { setPassingMark(e.target.value); setNotice(null) }} /></Field>
             <Field label="Target grade" htmlFor="target"><Input id="target" type="number" min={0} max={100} value={targetGrade} disabled={formDisabled} onChange={(e) => { setTargetGrade(e.target.value); setNotice(null) }} /></Field>
@@ -156,11 +156,11 @@ export function Profile() {
           <Card style={{ padding: 20, marginBottom: 16 }}>
             <SectionHeader title="Data management" subtitle="Local-only backup and restore. You control the JSON file." />
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <Button variant="secondary" onClick={() => void handleExport()} disabled={backupBusy}><Download size={16} /> {backupBusy ? 'Creating backup…' : 'Create backup'}</Button>
-              <Button variant="secondary" onClick={() => void openRestore()}><Upload size={16} /> Restore backup</Button>
+              <Button variant="secondary" onClick={() => void handleExport()} disabled={backupBusy}><Download size={16} aria-hidden="true" /> {backupBusy ? 'Creating backup…' : 'Create backup'}</Button>
+              <Button variant="secondary" onClick={() => void openRestore()}><Upload size={16} aria-hidden="true" /> Restore backup</Button>
             </div>
             <div style={{ marginTop: 14, display: 'flex', gap: 10, alignItems: 'flex-start', color: 'var(--color-text-secondary)', fontSize: 13 }}>
-              <Shield size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+              <Shield size={16} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
               <p style={{ margin: 0 }}>Backups include your subjects, templates, and settings stored on this device. Restore replaces current local data only after you confirm.</p>
             </div>
           </Card>
@@ -168,13 +168,13 @@ export function Profile() {
           <Card style={{ padding: 20, marginBottom: 16 }}>
             <SectionHeader title="Planning & templates" subtitle="Quick access to v1 planning tools." />
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <Link to="/simulator" className="btn btn-secondary"><FlaskConical size={16} /> What-If Simulator</Link>
-              <Link to="/templates" className="btn btn-secondary"><Copy size={16} /> Manage templates</Link>
+              <Link to="/simulator" className="btn btn-secondary"><FlaskConical size={16} aria-hidden="true" /> What-If Simulator</Link>
+              <Link to="/templates" className="btn btn-secondary"><Copy size={16} aria-hidden="true" /> Manage templates</Link>
             </div>
           </Card>
 
           <Card style={{ padding: 20 }}>
-            <SectionHeader title="App information" subtitle="Gradex identity and version." action={<Info size={18} color="var(--color-accent-soft)" />} />
+            <SectionHeader title="App information" subtitle="Gradex identity and version." action={<Info size={18} color="var(--color-accent-soft)" aria-hidden="true" />} />
             {[
               ['Application', 'Gradex'],
               ['Tagline', 'Grades. Progress. Simplified.'],
@@ -204,7 +204,7 @@ export function Profile() {
           </div>
 
           <Field label="Backup file" htmlFor="restore-file" hint="Choose a .json file exported from Gradex.">
-            <input ref={fileRef} id="restore-file" className="input" type="file" accept="application/json,.json" onChange={(e) => void handleFileChange(e.target.files?.[0] ?? null)} disabled={restoreBusy} />
+            <input ref={fileRef} id="restore-file" className="input" type="file" accept="application/json,.json" aria-describedby="restore-file-hint" onChange={(e) => void handleFileChange(e.target.files?.[0] ?? null)} disabled={restoreBusy} />
           </Field>
           {restoreFileName ? <div className="muted" style={{ fontSize: 12 }}>Selected file: {restoreFileName}</div> : null}
 

@@ -12,7 +12,8 @@
 - Stage 6 — Backup and restore: **COMPLETE** (local JSON export/import, validation/preview/confirm, atomic full replacement with rollback test)
 - Stage 7 — PWA and offline behavior: **COMPLETE** (manifest/icons, custom SW app-shell caching + navigation fallback, user-controlled update flow, install/connectivity status, no DB/cache-data coupling)
 - Stage 8A - Settings persistence & v1 stabilization: **COMPLETE** (Profile settings persisted to IndexedDB, simulator default target loaded from saved settings, stale layout copy removed, no schema/grading/backup-format changes)
-- Stage 8B+ - Final QA / remaining stabilization: **NOT STARTED**
+- Stage 8D - Accessibility audit and evidence-backed fixes: **COMPLETE (code audit + targeted fixes; manual AT/device QA pending)**
+- Stage 8B/8E+ - Remaining release QA/stabilization: **NOT STARTED** (real-device PWA QA still required before v1)
 
 ## Recommended sequence
 Order adjusted slightly to de-risk calculations before UI wiring.

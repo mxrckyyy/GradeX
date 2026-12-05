@@ -1,0 +1,29 @@
+﻿{
+  "stage": "8D",
+  "date": "2026-03-13",
+  "method": "source inspection + computed WCAG contrast ratios (Node script) + keyboard/semantics code audit",
+  "contrastRatios": {
+    "text (#f5f3fa) on bg (#090810)": 18.11,
+    "secondary (#9690a5) on bg (#090810)": 6.48,
+    "muted (#7d86a5) on bg (#090810)": 5.53,
+    "secondary (#9690a5) on surface (#15121e)": 6.01,
+    "muted (#7d86a5) on surface (#15121e)": 5.12,
+    "muted (#7d86a5) on surface-muted (#1b1625)": 4.90,
+    "secondary (#9690a5) on surface-muted (#1b1625)": 5.75,
+    "placeholder (#8a859a) on surface-muted (#1b1625)": 4.97,
+    "accent-soft (#a78bfa) on bg (#090810)": 7.32,
+    "accent-soft (#a78bfa) on surface (#15121e)": 6.79,
+    "field-error (#ff9a9a) on surface (#15121e)": 9.09,
+    "danger button text (#ff8a8a) on surface (#15121e)": 8.14,
+    "primary button text (#ffffff) on primary (#7c3aed)": 5.70,
+    "warning (#f6d58a) on surface (#15121e)": 13.02,
+    "warning (#fde68a) on surface (#15121e)": 14.83,
+    "alert (#fecaca) on surface (#15121e)": 12.76,
+    "success-ish (#b7f0c9) on surface (#15121e)": 14.35
+  },
+  "notes": [
+    "No automated browser/screen-reader tool (axe, Playwright, NVDA, VoiceOver, TalkBack) was executed in this environment.",
+    "Keyboard/modal/focus behavior verified by source inspection of shared Modal/Layout/ui components.",
+    "Real-device touch and assistive-technology verification still required in Stage 8E/manual QA."
+  ]
+}

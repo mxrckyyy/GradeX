@@ -230,7 +230,7 @@ export function Subjects() {
 
         {!editing ? (
           <Field label="Start from template (optional)" htmlFor="sub-template" hint="Applies template components to this draft. The new subject stays independent.">
-            <Select id="sub-template" value={selectedTemplateId} onChange={(e) => applyTemplate(e.target.value)}>
+            <Select id="sub-template" aria-describedby="sub-template-hint" value={selectedTemplateId} onChange={(e) => applyTemplate(e.target.value)}>
               <option value="">No template</option>
               {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </Select>

@@ -137,7 +137,7 @@ export function Simulator() {
           </Field>
 
           <Field label="Target grade (%)" htmlFor="sim-target" hint="Used for required-score planning.">
-            <Input id="sim-target" type="number" min={0} max={100} value={targetGrade} onChange={(e) => setTargetGrade(e.target.value)} />
+            <Input id="sim-target" type="number" min={0} max={100} aria-describedby="sim-target-hint" value={targetGrade} onChange={(e) => setTargetGrade(e.target.value)} />
           </Field>
           {settingsLoading ? <div className="muted" style={{ fontSize: 12, marginTop: -8, marginBottom: 12 }}>Loading saved target preference…</div> : null}
           {settingsError ? <div role="status" style={{ fontSize: 12, marginTop: -8, marginBottom: 12, color: '#f6d58a' }}>Could not load saved settings. Using default target (90).</div> : null}

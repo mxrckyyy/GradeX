@@ -16,7 +16,7 @@ export function PwaStatus() {
       {showOffline ? (
         <div className="pwa-banner" role="status" aria-live="polite">
           <WifiOff size={15} aria-hidden="true" />
-          <span>You’re offline. Gradex can still be used on this device.</span>
+          <span>You're offline. Gradex can still be used on this device.</span>
         </div>
       ) : null}
 
@@ -41,8 +41,8 @@ export function PwaStatus() {
           <Download size={15} aria-hidden="true" />
           <span style={{ flex: 1 }}>Install Gradex for quick offline access.</span>
           <Button size="sm" variant="secondary" onClick={() => void promptInstall()}>Install</Button>
-          <button className="pwa-dismiss" aria-label="Dismiss install message" onClick={dismissInstall}>
-            <X size={14} />
+          <button type="button" className="pwa-dismiss" aria-label="Dismiss install message" onClick={dismissInstall}>
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
       ) : null}
@@ -72,7 +72,9 @@ export function PwaStatus() {
           border: none;
           color: var(--color-text-muted);
           cursor: pointer;
-          padding: 6px;
+          min-width: 44px;
+          min-height: 44px;
+          padding: 10px;
           border-radius: 8px;
           display: inline-flex;
           align-items: center;

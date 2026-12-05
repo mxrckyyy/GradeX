@@ -1,0 +1,47 @@
+[
+  {
+    "name": "Profile loads",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "Save shows success",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "Target persisted after reload",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "Simulator uses saved target",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "Profile target unchanged after simulator temp edit",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "Simulator reopens with saved target (not temp)",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "Backup contains targetGrade 88",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "Backup contains passingMark",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "Backup contains gradingScale",
+    "pass": true,
+    "detail": ""
+  }
+]

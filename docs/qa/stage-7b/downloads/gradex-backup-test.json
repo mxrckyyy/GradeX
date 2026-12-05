@@ -1,0 +1,57 @@
+{
+  "app": "Gradex",
+  "backupVersion": 1,
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-05T05:07:17.925Z",
+  "data": {
+    "subjects": [
+      {
+        "id": "sub-a84538b0-84a3-46dc-8802-4028a71f7520",
+        "name": "QA Math",
+        "units": 3,
+        "components": [
+          {
+            "id": "comp-c68741bc-c099-4f63-8854-df8789b40b60",
+            "name": "Quizzes",
+            "weight": 30,
+            "scores": [
+              {
+                "id": "score-685d18ed-e7f3-4711-82d4-cb0e1268bada",
+                "label": "Quiz 1",
+                "score": 18,
+                "maxScore": 20
+              },
+              {
+                "id": "score-71e070fa-c56f-44c1-ae79-366aaaaa2cc6",
+                "label": "Quiz zero",
+                "score": 0,
+                "maxScore": 20
+              }
+            ]
+          },
+          {
+            "id": "comp-0763f7ac-33c0-4a1b-856d-99909dafc5bc",
+            "name": "Exams",
+            "weight": 30,
+            "scores": []
+          },
+          {
+            "id": "comp-f54b0e9a-299f-4a7a-9a43-88fe530f0042",
+            "name": "Project",
+            "weight": 40,
+            "scores": []
+          }
+        ],
+        "createdAt": "2026-12-05T05:07:10.642Z",
+        "updatedAt": "2026-12-05T05:07:14.480Z"
+      }
+    ],
+    "templates": [],
+    "settings": {
+      "gradingScale": "percentage",
+      "passingMark": 75,
+      "targetGrade": 85,
+      "updatedAt": "2026-12-05T05:07:09.763Z"
+    }
+  }
+}

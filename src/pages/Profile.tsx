@@ -1,17 +1,20 @@
-﻿import { useRef, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import { Download, Upload, Shield, Info, FlaskConical, Copy } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { sampleSettings } from '../data/sampleData'
 import { Button, Card, Field, Input, Modal, SectionHeader } from '../components/ui'
 import { exportBackup, readBackupFile, restoreBackupPayload } from '../lib/backup/backupService'
 import type { BackupPreview, BackupPayload } from '../lib/backup/backupTypes'
 import { subjectsRepo } from '../repositories/subjectsRepo'
 import { templatesRepo } from '../repositories/templatesRepo'
+import { useSettings } from '../hooks/useSettings'
+import type { GradingScale } from '../types'
 
 export function Profile() {
-  const [gradingScale, setGradingScale] = useState<'percentage' | 'philippine'>(sampleSettings.gradingScale)
-  const [passingMark, setPassingMark] = useState(String(sampleSettings.passingMark))
-  const [targetGrade, setTargetGrade] = useState(String(sampleSettings.targetGrade))
+  const { settings, loading: settingsLoading, saving, error: settingsError, save } = useSettings()
+  const [gradingScale, setGradingScale] = useState<GradingScale>('percentage')
+  const [passingMark, setPassingMark] = useState('75')
+  const [targetGrade, setTargetGrade] = useState('90')
+  const [hydrated, setHydrated] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -26,15 +29,33 @@ export function Profile() {
   const [currentCounts, setCurrentCounts] = useState<{ subjects: number; templates: number } | null>(null)
   const fileRef = useRef<HTMLInputElement | null>(null)
 
-  function save() {
+  useEffect(() => {
+    if (settingsLoading) return
+    setGradingScale(settings.gradingScale)
+    setPassingMark(String(settings.passingMark))
+    setTargetGrade(String(settings.targetGrade))
+    setHydrated(true)
+  }, [settingsLoading, settings.gradingScale, settings.passingMark, settings.targetGrade])
+
+  async function handleSavePreferences() {
+    setNotice(null)
+    setError(null)
     const p = Number(passingMark)
     const t = Number(targetGrade)
     if (!Number.isFinite(p) || !Number.isFinite(t) || p < 0 || p > 100 || t < 0 || t > 100) {
       setError('Passing mark and target grade must be numbers between 0 and 100.')
       return
     }
-    setError(null)
-    setNotice('Preferences saved (sample UI state only). No real persistence in this screen yet.')
+    if (gradingScale !== 'percentage' && gradingScale !== 'philippine') {
+      setError('Select a supported grading scale.')
+      return
+    }
+    const result = await save({ gradingScale, passingMark: p, targetGrade: t })
+    if (!result.ok) {
+      setError(result.message)
+      return
+    }
+    setNotice('Preferences saved on this device.')
   }
 
   async function handleExport() {
@@ -100,6 +121,8 @@ export function Profile() {
     }
   }
 
+  const formDisabled = settingsLoading || saving || !hydrated
+
   return (
     <div>
       <div style={{ marginBottom: 24 }}>
@@ -110,22 +133,23 @@ export function Profile() {
 
       {notice ? <div className="card" role="status" aria-live="polite" style={{ padding: 12, marginBottom: 16, borderColor: 'rgba(139,92,246,0.28)', color: 'var(--color-text-secondary)', fontSize: 13 }}>{notice}</div> : null}
       {error ? <div className="card" role="alert" style={{ padding: 12, marginBottom: 16, borderColor: 'rgba(248,113,113,0.35)', color: '#fecaca', fontSize: 13 }}>{error}</div> : null}
+      {settingsError && !error ? <div className="card" role="status" aria-live="polite" style={{ padding: 12, marginBottom: 16, borderColor: 'rgba(251,191,36,0.28)', color: '#f6d58a', fontSize: 13 }}>Settings load issue: {settingsError}</div> : null}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: 16 }}>
         <Card style={{ gridColumn: 'span 12', padding: 20 }} className="profile-left">
           <SectionHeader title="Grading preferences" subtitle="Store-only in v1. Philippine transmutation is not implemented." />
           <Field label="Grading scale" htmlFor="scale">
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <Button type="button" variant={gradingScale === 'percentage' ? 'primary' : 'secondary'} size="sm" onClick={() => setGradingScale('percentage')} aria-pressed={gradingScale === 'percentage'}>Percentage</Button>
-              <Button type="button" variant={gradingScale === 'philippine' ? 'primary' : 'secondary'} size="sm" onClick={() => setGradingScale('philippine')} aria-pressed={gradingScale === 'philippine'}>Philippine (stored)</Button>
+              <Button type="button" variant={gradingScale === 'percentage' ? 'primary' : 'secondary'} size="sm" disabled={formDisabled} onClick={() => { setGradingScale('percentage'); setNotice(null) }} aria-pressed={gradingScale === 'percentage'}>Percentage</Button>
+              <Button type="button" variant={gradingScale === 'philippine' ? 'primary' : 'secondary'} size="sm" disabled={formDisabled} onClick={() => { setGradingScale('philippine'); setNotice(null) }} aria-pressed={gradingScale === 'philippine'}>Philippine (stored)</Button>
             </div>
           </Field>
           <p className="field-hint" style={{ marginTop: -8, marginBottom: 16 }}>Philippine scale selection is stored for future support only. No transmutation rules are applied in v1.</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 12 }}>
-            <Field label="Passing mark" htmlFor="passing"><Input id="passing" type="number" min={0} max={100} value={passingMark} onChange={(e) => setPassingMark(e.target.value)} /></Field>
-            <Field label="Target grade" htmlFor="target"><Input id="target" type="number" min={0} max={100} value={targetGrade} onChange={(e) => setTargetGrade(e.target.value)} /></Field>
+            <Field label="Passing mark" htmlFor="passing"><Input id="passing" type="number" min={0} max={100} value={passingMark} disabled={formDisabled} onChange={(e) => { setPassingMark(e.target.value); setNotice(null) }} /></Field>
+            <Field label="Target grade" htmlFor="target"><Input id="target" type="number" min={0} max={100} value={targetGrade} disabled={formDisabled} onChange={(e) => { setTargetGrade(e.target.value); setNotice(null) }} /></Field>
           </div>
-          <Button onClick={save}>Save preferences</Button>
+          <Button onClick={() => void handleSavePreferences()} disabled={formDisabled}>{saving ? 'Saving preferences…' : settingsLoading ? 'Loading preferences…' : 'Save preferences'}</Button>
         </Card>
 
         <div style={{ gridColumn: 'span 12' }} className="profile-right">

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { FlaskConical, RotateCcw } from 'lucide-react'
 import { useSubjects } from '../hooks/useSubjects'
+import { useSettings } from '../hooks/useSettings'
 import { Button, Card, EmptyState, Field, Input, Select, SectionHeader } from '../components/ui'
 import { calculateSubjectPrediction, calculateRequiredScore, formatGrade, formatPercentWhole, validateScoreEntry } from '../lib/grading'
 import type { Subject } from '../types'
@@ -21,10 +22,23 @@ function makeInitialHypo(subject: Subject): Record<string, HypoState> {
 export function Simulator() {
   const { id } = useParams()
   const { subjects, loading, error, refresh } = useSubjects()
+  const { settings, loading: settingsLoading, error: settingsError } = useSettings()
   const [subjectId, setSubjectId] = useState<string>('')
   const [targetGrade, setTargetGrade] = useState('90')
+  const [targetInitialized, setTargetInitialized] = useState(false)
   const [hypo, setHypo] = useState<Record<string, HypoState>>({})
   const [notice, setNotice] = useState<string>('Adjust hypothetical scores. Real saved data is never changed.')
+
+  useEffect(() => {
+    if (settingsLoading || targetInitialized) return
+    const saved = settings.targetGrade
+    if (typeof saved === 'number' && Number.isFinite(saved) && saved >= 0 && saved <= 100) {
+      setTargetGrade(String(saved))
+    } else {
+      setTargetGrade('90')
+    }
+    setTargetInitialized(true)
+  }, [settingsLoading, settings.targetGrade, targetInitialized])
 
   useEffect(() => {
     if (subjects.length === 0) return
@@ -73,8 +87,9 @@ export function Simulator() {
   function reset() {
     if (subject) {
       setHypo(makeInitialHypo(subject))
-      setTargetGrade('90')
-      setNotice('Simulation reset to the real saved scores.')
+      const saved = settings.targetGrade
+      setTargetGrade(typeof saved === 'number' && Number.isFinite(saved) && saved >= 0 && saved <= 100 ? String(saved) : '90')
+      setNotice('Simulation reset to the real saved scores and saved target preference.')
     }
   }
 
@@ -124,6 +139,8 @@ export function Simulator() {
           <Field label="Target grade (%)" htmlFor="sim-target" hint="Used for required-score planning.">
             <Input id="sim-target" type="number" min={0} max={100} value={targetGrade} onChange={(e) => setTargetGrade(e.target.value)} />
           </Field>
+          {settingsLoading ? <div className="muted" style={{ fontSize: 12, marginTop: -8, marginBottom: 12 }}>Loading saved target preference…</div> : null}
+          {settingsError ? <div role="status" style={{ fontSize: 12, marginTop: -8, marginBottom: 12, color: '#f6d58a' }}>Could not load saved settings. Using default target (90).</div> : null}
 
           <div className="card-muted" style={{ padding: 14, marginTop: 8, marginBottom: 16 }}>
             <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Selected subject</div>

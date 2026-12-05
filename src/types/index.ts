@@ -73,5 +73,5 @@ export type Activity = {
 export const DEFAULT_SETTINGS: Settings = {
   gradingScale: 'percentage',
   passingMark: 75,
-  targetGrade: 85,
+  targetGrade: 90,
 }

@@ -46,8 +46,8 @@ export function Layout() {
           </nav>
         </div>
         <div style={{ marginTop: 'auto', padding: 20, borderTop: '1px solid var(--color-border)' }}>
-          <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Local-only v1 UI</div>
-          <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 4 }}>Sample data for review</div>
+          <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Local-first v1</div>
+          <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 4 }}>Your data stays on this device</div>
         </div>
       </aside>
 

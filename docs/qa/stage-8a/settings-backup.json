@@ -1,0 +1,44 @@
+{
+  "app": "Gradex",
+  "backupVersion": 1,
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-05T05:32:37.284Z",
+  "data": {
+    "subjects": [
+      {
+        "id": "sub-2b203c5a-7179-4cd0-95b1-c799a8c67b58",
+        "name": "QA Sim",
+        "units": 3,
+        "components": [
+          {
+            "id": "comp-ddb2760c-8d4a-4ec9-a928-27cb1840ac7f",
+            "name": "Quizzes",
+            "weight": 30,
+            "scores": []
+          },
+          {
+            "id": "comp-f9ef1623-30d1-4f15-9cee-4993cc9f5057",
+            "name": "Exams",
+            "weight": 30,
+            "scores": []
+          },
+          {
+            "id": "comp-5bcc39f2-997f-420e-9029-3fdade3985f0",
+            "name": "Project",
+            "weight": 40,
+            "scores": []
+          }
+        ],
+        "createdAt": "2026-12-05T05:32:30.990Z",
+        "updatedAt": "2026-12-05T05:32:30.990Z"
+      }
+    ],
+    "templates": [],
+    "settings": {
+      "gradingScale": "percentage",
+      "passingMark": 75,
+      "targetGrade": 88,
+      "updatedAt": "2026-12-05T05:32:27.660Z"
+    }
+  }
+}

@@ -73,7 +73,7 @@ describe('DB initialization', () => {
     const settings = await settingsRepo.get()
     expect(settings.gradingScale).toBe('percentage')
     expect(settings.passingMark).toBe(75)
-    expect(settings.targetGrade).toBe(85)
+    expect(settings.targetGrade).toBe(90)
     const schemaVersion = await metaRepo.get(META_SCHEMA_VERSION_KEY)
     expect(schemaVersion).toBe(DB_VERSION)
   })

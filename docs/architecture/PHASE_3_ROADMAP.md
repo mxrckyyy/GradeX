@@ -1,6 +1,6 @@
 # Phase 3 Roadmap — Gradex (Phase 3A Proposal)
 
-> Phase 3A planning complete. Stages 1-7 implemented with explicit user authorization. Stage 8 remains not started / requires explicit authorization.
+> Phase 3A planning complete. Stages 1-7 implemented with explicit user authorization. Stage 8A (settings persistence & v1 stabilization) implemented with explicit user authorization.
 
 ## Status (factual)
 - Stage 1 — Data architecture and IndexedDB foundation: **COMPLETE**
@@ -11,7 +11,8 @@
 - Stage 5 — Templates: **COMPLETE** (Templates CRUD + local persistence + apply template in new-subject flow; existing-subject apply deferred for safety)
 - Stage 6 — Backup and restore: **COMPLETE** (local JSON export/import, validation/preview/confirm, atomic full replacement with rollback test)
 - Stage 7 — PWA and offline behavior: **COMPLETE** (manifest/icons, custom SW app-shell caching + navigation fallback, user-controlled update flow, install/connectivity status, no DB/cache-data coupling)
-- Stage 8 — Final integration and QA: **NOT STARTED**
+- Stage 8A - Settings persistence & v1 stabilization: **COMPLETE** (Profile settings persisted to IndexedDB, simulator default target loaded from saved settings, stale layout copy removed, no schema/grading/backup-format changes)
+- Stage 8B+ - Final QA / remaining stabilization: **NOT STARTED**
 
 ## Recommended sequence
 Order adjusted slightly to de-risk calculations before UI wiring.

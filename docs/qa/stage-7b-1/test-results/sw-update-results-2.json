@@ -1,0 +1,27 @@
+[
+  {
+    "name": "Build A SW active",
+    "pass": true,
+    "detail": "{\"active\":true,\"waiting\":false,\"controller\":true}"
+  },
+  {
+    "name": "Build B worker waiting (no auto-activate)",
+    "pass": true,
+    "detail": "{\"active\":true,\"waiting\":true}"
+  },
+  {
+    "name": "Update banner shown",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "After update: controller active, no waiting",
+    "pass": true,
+    "detail": "{\"active\":true,\"waiting\":false,\"controller\":true}"
+  },
+  {
+    "name": "After update: Build B content served",
+    "pass": false,
+    "detail": "Gradex — Grades. Progress. Simplified. A modern academic grade tracker that helps students organize subjects, monitor grades, and understand academic progress."
+  }
+]

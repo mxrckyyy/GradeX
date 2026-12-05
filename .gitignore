@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+
+# Production/build output (generated)
+dist/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor/IDE local files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Test/tool caches and temporary output
+.vitest/
+coverage/
+/playwright-report/
+/blob-report/
+/test-results/
+.tmp/
+
+# Vite local cache (when not under node_modules)
+.vite/
+
+# Gradex QA: ignore generated screenshot/image evidence, keep reports/json/scripts
+docs/qa/**/*.png
+docs/qa/**/*.jpg
+docs/qa/**/*.jpeg
+docs/qa/**/*.webp
+docs/qa/**/*.gif

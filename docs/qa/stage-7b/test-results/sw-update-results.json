@@ -1,0 +1,27 @@
+[
+  {
+    "name": "Build A SW active",
+    "pass": true,
+    "detail": "{\"active\":true,\"waiting\":false,\"script\":\"http://127.0.0.1:4175/sw.js\",\"controller\":true}"
+  },
+  {
+    "name": "Build B worker waiting (no auto-activate)",
+    "pass": true,
+    "detail": "{\"active\":true,\"waiting\":true,\"activeScript\":\"http://127.0.0.1:4175/sw.js\",\"waitingScript\":\"http://127.0.0.1:4175/sw.js\"}"
+  },
+  {
+    "name": "Update banner shown",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "After update: controller active, no waiting",
+    "pass": true,
+    "detail": "{\"active\":true,\"waiting\":false,\"controller\":true}"
+  },
+  {
+    "name": "After update: Build B content served",
+    "pass": false,
+    "detail": "Gradex — Grades. Progress. Simplified."
+  }
+]

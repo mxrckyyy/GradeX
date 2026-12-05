@@ -1,0 +1,87 @@
+[
+  {
+    "name": "invalid weight total blocks save",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "scores added (18,0,missing)",
+    "pass": false,
+    "detail": ""
+  },
+  {
+    "name": "scores persist after refresh",
+    "pass": false,
+    "detail": ""
+  },
+  {
+    "name": "null/missing preserved (shows Missing)",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "zero preserved (not shown as Missing for Quiz zero row)",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "backup downloaded",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "backup app identity",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "backup contains subject",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "backup preserves score=0",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "backup preserves score=null",
+    "pass": false,
+    "detail": ""
+  },
+  {
+    "name": "invalid JSON rejected",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "unsupported version rejected",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "restore preview shown",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "restored subject present",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "offline subject detail loads",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "delete confirmation shown",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "subject deleted",
+    "pass": true,
+    "detail": ""
+  }
+]

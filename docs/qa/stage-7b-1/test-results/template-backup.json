@@ -1,0 +1,105 @@
+{
+  "app": "Gradex",
+  "backupVersion": 1,
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-05T05:15:18.103Z",
+  "data": {
+    "subjects": [
+      {
+        "id": "sub-36e1687b-9aa2-4729-97bb-03122757d79b",
+        "name": "QA From Template",
+        "units": 2,
+        "components": [
+          {
+            "id": "comp-a5df3c1e-64eb-4f49-a747-09a1e14b13b1",
+            "name": "Quizzes",
+            "weight": 40,
+            "scores": []
+          },
+          {
+            "id": "comp-cf06dea2-7d13-4d73-9b72-c4fb5faafc86",
+            "name": "Exams",
+            "weight": 40,
+            "scores": []
+          },
+          {
+            "id": "comp-14240b13-cd95-48ec-820d-976731b37401",
+            "name": "Project",
+            "weight": 20,
+            "scores": []
+          }
+        ],
+        "createdAt": "2026-12-05T05:15:16.561Z",
+        "updatedAt": "2026-12-05T05:15:16.561Z"
+      },
+      {
+        "id": "sub-c039647a-c6a6-48aa-ab3a-69a943240a5d",
+        "name": "QA NullZero",
+        "units": 3,
+        "components": [
+          {
+            "id": "comp-874eee1d-3463-4faf-9d5b-2a62aa2788bd",
+            "name": "Quizzes",
+            "weight": 30,
+            "scores": [
+              {
+                "id": "score-b168506a-de00-4359-a4c4-426c1f301cad",
+                "label": "Missing Quiz",
+                "score": null,
+                "maxScore": 20
+              },
+              {
+                "id": "score-16de17e7-6030-4a93-b3b2-0c2166004d17",
+                "label": "Zero Quiz",
+                "score": 0,
+                "maxScore": 20
+              }
+            ]
+          },
+          {
+            "id": "comp-e465cda7-ec34-4928-bc81-f7fe2ed482ca",
+            "name": "Exams",
+            "weight": 30,
+            "scores": []
+          },
+          {
+            "id": "comp-ea110185-7223-4b12-acec-ca1ee288b0d0",
+            "name": "Project",
+            "weight": 40,
+            "scores": []
+          }
+        ],
+        "createdAt": "2026-12-05T05:15:05.906Z",
+        "updatedAt": "2026-12-05T05:15:08.540Z"
+      }
+    ],
+    "templates": [
+      {
+        "id": "tpl-b2f50a09-b600-499d-8c77-1248bc485c14",
+        "name": "QA Template Edited",
+        "components": [
+          {
+            "name": "Quizzes",
+            "weight": 40
+          },
+          {
+            "name": "Exams",
+            "weight": 40
+          },
+          {
+            "name": "Project",
+            "weight": 20
+          }
+        ],
+        "createdAt": "2026-12-05T05:15:12.532Z",
+        "updatedAt": "2026-12-05T05:15:13.790Z"
+      }
+    ],
+    "settings": {
+      "gradingScale": "percentage",
+      "passingMark": 75,
+      "targetGrade": 85,
+      "updatedAt": "2026-12-05T05:15:05.036Z"
+    }
+  }
+}

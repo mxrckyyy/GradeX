@@ -1,0 +1,132 @@
+[
+  {
+    "name": "subject created for null/zero test",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "missing checkbox available/checked",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "missing score saved",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "zero score saved",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "missing label persists",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "zero label persists",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "UI shows Missing marker",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "UI shows 0 score value",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "DB/export: missing score is null",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "DB/export: zero score is 0",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "DB/export: null and zero distinct",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "template created",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "template edited",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "template edit persists",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "template components copied to form",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "subject created from template",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "applied components visible",
+    "pass": false,
+    "detail": ""
+  },
+  {
+    "name": "no inherited scores shown",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "template exists in backup",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "subject from template exists",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "component values match template",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "new component IDs generated",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "score arrays empty",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "template unchanged after subject edit",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "template delete confirmation shown",
+    "pass": true,
+    "detail": ""
+  },
+  {
+    "name": "template deleted",
+    "pass": true,
+    "detail": ""
+  }
+]

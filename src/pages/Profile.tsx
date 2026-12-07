@@ -1,9 +1,11 @@
 ﻿import { useEffect, useRef, useState } from 'react'
-import { Download, Upload, Shield, Info, FlaskConical, Copy } from 'lucide-react'
+import { Download, Upload, Shield, Info, FlaskConical, Copy, FileText, Sheet } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button, Card, Field, Input, Modal, SectionHeader } from '../components/ui'
 import { exportBackup, readBackupFile, restoreBackupPayload } from '../lib/backup/backupService'
 import type { BackupPreview, BackupPayload } from '../lib/backup/backupTypes'
+import { downloadCsv } from '../lib/export/csvExport'
+import { openAcademicReport } from '../lib/export/reportExport'
 import { subjectsRepo } from '../repositories/subjectsRepo'
 import { templatesRepo } from '../repositories/templatesRepo'
 import { useSettings } from '../hooks/useSettings'
@@ -68,9 +70,41 @@ export function Profile() {
     setError(null)
     try {
       await exportBackup()
-      setNotice('Backup downloaded. Keep the JSON file somewhere safe.')
+      setNotice('JSON backup downloaded. Keep it safe for restore.')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Backup export failed.')
+    } finally {
+      setBackupBusy(false)
+    }
+  }
+
+  async function handleExportCsv() {
+    if (backupBusy) return
+    setBackupBusy(true)
+    setError(null)
+    try {
+      const subjects = await subjectsRepo.list()
+      downloadCsv(subjects, settings)
+      setNotice('CSV exported. You can open it in a spreadsheet app.')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'CSV export failed.')
+    } finally {
+      setBackupBusy(false)
+    }
+  }
+
+  async function handleExportPdf() {
+    if (backupBusy) return
+    setBackupBusy(true)
+    setError(null)
+    try {
+      const subjects = await subjectsRepo.list()
+      const result = openAcademicReport(subjects, settings)
+      setNotice(result === 'downloaded-html'
+        ? 'Printable HTML report downloaded (popup blocked). Open it and choose Save as PDF / Print.'
+        : 'Printable report opened. Choose Save as PDF in your browser.')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Report export failed.')
     } finally {
       setBackupBusy(false)
     }
@@ -131,8 +165,8 @@ export function Profile() {
     <div>
       <div style={{ marginBottom: 24 }}>
         <div className="eyebrow">Profile</div>
-        <h1 className="page-title">Settings & preferences</h1>
-        <p className="muted" style={{ margin: '6px 0 0', fontSize: 14 }}>Manage local preferences, backups, and app information. No account or cloud features.</p>
+        <h1 className="page-title">Settings</h1>
+        <p className="muted" style={{ margin: '6px 0 0', fontSize: 14 }}>Local preferences, backups, and exports.</p>
       </div>
 
       {notice ? <div className="card" role="status" aria-live="polite" style={{ padding: 12, marginBottom: 16, borderColor: 'rgba(139,92,246,0.28)', color: 'var(--color-text-secondary)', fontSize: 13 }}>{notice}</div> : null}
@@ -141,14 +175,14 @@ export function Profile() {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: 16 }}>
         <Card style={{ gridColumn: 'span 12', padding: 20 }} className="profile-left">
-          <SectionHeader title="Grading preferences" subtitle="Store-only in v1. Philippine transmutation is not implemented." />
+          <SectionHeader title="Grading preferences" subtitle="Saved on this device." />
           <Field label="Grading scale">
             <div role="group" aria-label="Grading scale" aria-describedby="scale-hint" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <Button type="button" variant={gradingScale === 'percentage' ? 'primary' : 'secondary'} size="sm" disabled={formDisabled} onClick={() => { setGradingScale('percentage'); setNotice(null) }} aria-pressed={gradingScale === 'percentage'}>Percentage</Button>
               <Button type="button" variant={gradingScale === 'philippine' ? 'primary' : 'secondary'} size="sm" disabled={formDisabled} onClick={() => { setGradingScale('philippine'); setNotice(null) }} aria-pressed={gradingScale === 'philippine'}>Philippine (stored)</Button>
             </div>
           </Field>
-          <p className="field-hint" id="scale-hint" style={{ marginTop: -8, marginBottom: 16 }}>Philippine scale selection is stored for future support only. No transmutation rules are applied in v1.</p>
+          <p className="field-hint" id="scale-hint" style={{ marginTop: -8, marginBottom: 16 }}>Calculations currently use percentage grades. Philippine scale is saved only (no transmutation applied).</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 12 }}>
             <Field label="Passing mark" htmlFor="passing"><Input id="passing" type="number" min={0} max={100} value={passingMark} disabled={formDisabled} onChange={(e) => { setPassingMark(e.target.value); setNotice(null) }} /></Field>
             <Field label="Target grade" htmlFor="target"><Input id="target" type="number" min={0} max={100} value={targetGrade} disabled={formDisabled} onChange={(e) => { setTargetGrade(e.target.value); setNotice(null) }} /></Field>
@@ -158,14 +192,29 @@ export function Profile() {
 
         <div style={{ gridColumn: 'span 12' }} className="profile-right">
           <Card style={{ padding: 20, marginBottom: 16 }}>
-            <SectionHeader title="Data management" subtitle="Local-only backup and restore. You control the JSON file." />
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <Button variant="secondary" onClick={() => void handleExport()} disabled={backupBusy}><Download size={16} aria-hidden="true" /> {backupBusy ? 'Creating backup…' : 'Create backup'}</Button>
-              <Button variant="secondary" onClick={() => void openRestore()}><Upload size={16} aria-hidden="true" /> Restore backup</Button>
+            <SectionHeader title="Data & exports" subtitle="Back up, restore, or export your local records." />
+            <div style={{ display: 'grid', gap: 12 }}>
+              <div className="card-muted" style={{ padding: 12 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>JSON backup (restore)</div>
+                <p className="muted" style={{ margin: '0 0 10px', fontSize: 12 }}>Complete backup file for restoring Gradex data. Not a readable report.</p>
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                  <Button variant="secondary" size="sm" onClick={() => void handleExport()} disabled={backupBusy}><Download size={16} aria-hidden="true" /> {backupBusy ? 'Working…' : 'Export JSON backup'}</Button>
+                  <Button variant="secondary" size="sm" onClick={() => void openRestore()} disabled={backupBusy}><Upload size={16} aria-hidden="true" /> Restore JSON backup</Button>
+                </div>
+              </div>
+              <div className="card-muted" style={{ padding: 12 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>Readable exports</div>
+                <p className="muted" style={{ margin: '0 0 10px', fontSize: 12 }}>For viewing or sharing. These do not restore data.</p>
+                <p className="muted" style={{ margin: '0 0 10px', fontSize: 12 }}>Printable report opens in your browser. Choose <strong style={{ color: 'var(--color-text-secondary)' }}>Save as PDF</strong> when printing.</p>
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                  <Button variant="secondary" size="sm" onClick={() => void handleExportPdf()} disabled={backupBusy}><FileText size={16} aria-hidden="true" /> Print / Save as PDF</Button>
+                  <Button variant="secondary" size="sm" onClick={() => void handleExportCsv()} disabled={backupBusy}><Sheet size={16} aria-hidden="true" /> Export CSV</Button>
+                </div>
+              </div>
             </div>
             <div style={{ marginTop: 14, display: 'flex', gap: 10, alignItems: 'flex-start', color: 'var(--color-text-secondary)', fontSize: 13 }}>
               <Shield size={16} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
-              <p style={{ margin: 0 }}>Backups include your subjects, templates, and settings stored on this device. Restore replaces current local data only after you confirm.</p>
+              <p style={{ margin: 0 }}>Exports are created locally on this device. Restore replaces local data only after confirmation.</p>
             </div>
           </Card>
 

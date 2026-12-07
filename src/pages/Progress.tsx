@@ -1,7 +1,7 @@
 import { Card, EmptyState, ProgressBar, SectionHeader } from '../components/ui'
 import { useSubjects } from '../hooks/useSubjects'
 import { getOverallGwa, getSubjectMetrics, countSubjectsWithGrades } from '../lib/subjects/subjectMetrics'
-import { formatGrade, formatPercentWhole } from '../lib/grading'
+import { calculateOverallSubjectGrade, formatGrade, formatPercentWhole } from '../lib/grading'
 
 export function Progress() {
   const { subjects, invalidRecords, loading, error, refresh } = useSubjects()

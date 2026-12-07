@@ -112,7 +112,7 @@ export function validateBackupPayload(value: unknown): BackupValidationResult {
   if (value.app !== BACKUP_APP) errors.push(`Unsupported backup app identifier. Expected "${BACKUP_APP}".`)
   if (!isFiniteNumber(value.backupVersion) || !Number.isInteger(value.backupVersion)) {
     errors.push('Backup version is missing or invalid.')
-  } else if (!SUPPORTED_BACKUP_VERSIONS.includes(value.backupVersion as 1)) {
+  } else if (!SUPPORTED_BACKUP_VERSIONS.includes(value.backupVersion as 1 | 2)) {
     errors.push(`Unsupported backup version: ${value.backupVersion}.`)
   }
   if (!isFiniteNumber(value.schemaVersion) || !Number.isInteger(value.schemaVersion) || value.schemaVersion < 1) {

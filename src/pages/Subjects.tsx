@@ -6,17 +6,19 @@ import { Button, Card, EmptyState, Field, Input, Modal, ProgressBar, Select } fr
 import { useSubjects } from '../hooks/useSubjects'
 import { useTemplates } from '../hooks/useTemplates'
 import { calculateSubjectPrediction, formatGrade, formatPercentWhole } from '../lib/grading'
-import { createEmptySubjectDraft, getWeightValidation, newId } from '../lib/subjects/subjectService'
-import { templateToSubjectComponents } from '../lib/templates/templateService'
+import { createEmptySubjectDraft, createPeriodV2Subject, getWeightValidation, newId } from '../lib/subjects/subjectService'
+import { templateToSubjectComponents, templateToPeriodV2Subject } from '../lib/templates/templateService'
+import { createEmptyPeriodV2Structure } from '../lib/grading'
+import { getSubjectMetrics } from '../lib/subjects/subjectMetrics'
 
 type ComponentForm = { id: string; name: string; weight: string; dropLowest: string }
-type FormState = { id?: string; name: string; units: string; excludeFromGWA: boolean; components: ComponentForm[] }
+type FormState = { id?: string; name: string; units: string; excludeFromGWA: boolean; gradingModel: 'legacy-v1' | 'period-v2'; components: ComponentForm[] }
 
 function defaultComponents(): ComponentForm[] {
   const draft = createEmptySubjectDraft()
   return draft.components.map((c) => ({ id: c.id, name: c.name, weight: String(c.weight), dropLowest: c.dropLowest ? String(c.dropLowest) : '' }))
 }
-const emptyForm = (): FormState => ({ name: '', units: '3', excludeFromGWA: false, components: defaultComponents() })
+const emptyForm = (): FormState => ({ name: '', units: '3', excludeFromGWA: false, gradingModel: 'legacy-v1', components: defaultComponents() })
 
 function toComponentForms(subject: Subject): ComponentForm[] {
   return subject.components.map((c) => ({ id: c.id, name: c.name, weight: String(c.weight), dropLowest: c.dropLowest !== undefined ? String(c.dropLowest) : '' }))
@@ -48,18 +50,22 @@ function parseComponentForms(forms: ComponentForm[], existing?: Subject): { comp
 }
 
 function subjectSummary(subject: Subject): { current: string; progress: number; label: string } {
-  const prediction = calculateSubjectPrediction(subject.components)
-  if (!prediction.ok) return { current: '—', progress: 0, label: 'Needs setup' }
-  const p = prediction.value
-  const progress = Number.isFinite(p.progress) ? p.progress : 0
+  const m = getSubjectMetrics(subject)
+  if (subject.gradingModel === 'period-v2') {
+    const current = m.prediction?.current ?? null
+    return { current: current === null ? '—' : formatGrade(current), progress: current === null ? 0 : 100, label: current === null ? 'Incomplete (overall unavailable)' : 'Complete' }
+  }
+  const prediction = m.prediction
+  if (!prediction) return { current: '-', progress: 0, label: 'Needs setup' }
+  const progress = Number.isFinite(prediction.progress) ? prediction.progress : 0
   let label = 'No grades yet'
-  if (p.current !== null) {
-    if (p.remainingWeight <= 0.000001) label = 'Completed'
-    else if (p.current >= 90) label = 'Strong'
-    else if (p.current >= 75) label = 'On track'
+  if (prediction.current !== null) {
+    if (prediction.remainingWeight <= 0.000001) label = 'Completed'
+    else if (prediction.current >= 90) label = 'Strong'
+    else if (prediction.current >= 75) label = 'On track'
     else label = 'Needs attention'
   }
-  return { current: formatGrade(p.current), progress, label }
+  return { current: formatGrade(prediction.current), progress, label }
 }
 
 export function Subjects() {
@@ -90,7 +96,7 @@ export function Subjects() {
   const weightOk = weightValidation.valid
 
   function openAdd() { setForm(emptyForm()); setSelectedTemplateId(''); setComponentToRemove(null); setNotice(null); setModalOpen(true) }
-  function openEdit(s: Subject) { setForm({ id: s.id, name: s.name, units: String(s.units), excludeFromGWA: !!s.excludeFromGWA, components: toComponentForms(s) }); setSelectedTemplateId(''); setComponentToRemove(null); setNotice(null); setModalOpen(true) }
+  function openEdit(s: Subject) { if (s.gradingModel === 'period-v2') { setNotice('Period-grading subjects are edited from Subject Details (periods/categories/exam).'); return } setForm({ id: s.id, name: s.name, units: String(s.units), excludeFromGWA: !!s.excludeFromGWA, gradingModel: 'legacy-v1', components: toComponentForms(s) }); setSelectedTemplateId(''); setComponentToRemove(null); setNotice(null); setModalOpen(true) }
 
   function applyTemplate(templateId: string) {
     setSelectedTemplateId(templateId)
@@ -120,6 +126,17 @@ export function Subjects() {
     const name = form.name.trim()
     const units = Number(form.units)
     if (!name || !Number.isFinite(units) || units <= 0) { setNotice('Please enter a subject name and valid units (greater than 0).'); return }
+    if (!editing && form.gradingModel === 'period-v2') {
+      setSaving(true)
+      try {
+        const result = await createPeriodV2Subject({ name, units, excludeFromGWA: form.excludeFromGWA, gradingPeriods: createEmptyPeriodV2Structure() })
+        if (!result.ok) { setNotice(result.message); return }
+        await refresh()
+        setNotice('Period-grading subject added. Open it to configure Class Standing and exams.')
+        setModalOpen(false)
+      } finally { setSaving(false) }
+      return
+    }
     if (parsedDraft.components.length === 0) { setNotice('Add at least one grading component.'); return }
     if (parsedDraft.issues.length > 0) { setNotice(parsedDraft.issues[0]); return }
     if (!weightValidation.valid) {
@@ -215,8 +232,16 @@ export function Subjects() {
         </div>
       )}
 
-      <Modal open={modalOpen} title={editing ? 'Edit subject' : 'Add subject'} description="Configure subject details and grading components. Weights must total 100% before saving." onClose={() => !saving && setModalOpen(false)}
+      <Modal open={modalOpen} title={editing ? 'Edit subject' : 'Add subject'} description="{form.gradingModel === 'period-v2' && !editing ? 'Creates a period-based subject (Prelim/Midterm/Final). Configure Class Standing and Major Exam in Subject Details.' : 'Configure subject details and grading components. Weights must total 100% before saving.'}" onClose={() => !saving && setModalOpen(false)}
         footer={<><Button variant="ghost" onClick={() => setModalOpen(false)} disabled={saving}>Cancel</Button><Button onClick={() => void save()} disabled={saving}>{saving ? 'Saving…' : (editing ? 'Save changes' : 'Save subject')}</Button></>}>
+        {!editing ? (
+          <Field label="Grading model" htmlFor="sub-model" hint="Legacy = flat components. Period grading = Prelim/Midterm/Final (60% Class Standing + 40% Major Exam).">
+            <Select id="sub-model" value={form.gradingModel} onChange={(e) => setForm({ ...form, gradingModel: e.target.value as 'legacy-v1' | 'period-v2' })}>
+              <option value="legacy-v1">Legacy (flat components)</option>
+              <option value="period-v2">Period grading (Prelim/Midterm/Final)</option>
+            </Select>
+          </Field>
+        ) : null}
         <Field label="Subject name" htmlFor="sub-name">
           <Input id="sub-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Mathematics in the Modern World" />
         </Field>
@@ -227,62 +252,24 @@ export function Subjects() {
           <input type="checkbox" checked={form.excludeFromGWA} onChange={(e) => setForm({ ...form, excludeFromGWA: e.target.checked })} />
           Exclude this subject from GWA
         </label>
-
+        {(!editing && form.gradingModel === 'period-v2') ? (<div className="card-muted" style={{ padding: 14, fontSize: 13, color: 'var(--color-text-secondary)' }}>Period grading selected. After saving, open the subject to configure Class Standing categories per period and enter Major Exam scores.</div>) : (<>
         {!editing ? (
-          <Field label="Start from template (optional)" htmlFor="sub-template" hint="Applies template components to this draft. The new subject stays independent.">
+          <Field label="Start from template (optional)" htmlFor="sub-template" hint="Copies components with fresh IDs and blank scores. Your existing data stays unchanged.">
             <Select id="sub-template" aria-describedby="sub-template-hint" value={selectedTemplateId} onChange={(e) => applyTemplate(e.target.value)}>
               <option value="">No template</option>
               {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </Select>
           </Field>
         ) : null}
-
         <div style={{ marginTop: 8, marginBottom: 8, display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-          <div>
-            <div style={{ fontSize: 14, fontWeight: 700 }}>Grading components</div>
-            <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>Weights must total 100%. You can edit drafts, but saving is blocked until the total is valid.</div>
-          </div>
+          <div><div style={{ fontSize: 14, fontWeight: 700 }}>Grading components</div><div className="muted" style={{ fontSize: 12, marginTop: 2 }}>Weights must total 100%. Saving is blocked until total is valid.</div></div>
           <Button variant="secondary" size="sm" onClick={addComponent}><Plus size={14} /> Add component</Button>
         </div>
-
         <div style={{ display: 'grid', gap: 10 }}>
-          {form.components.map((c, idx) => (
-            <div key={c.id} className="card-muted" style={{ padding: 12 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', marginBottom: 10 }}>
-                <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)' }}>Component {idx + 1}</div>
-                <button className="btn btn-ghost btn-sm" aria-label={`Remove ${c.name || `component ${idx + 1}`}`} onClick={() => setComponentToRemove(c.id)}><X size={14} /> Remove</button>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.4fr) minmax(90px,.6fr) minmax(90px,.6fr)', gap: 8 }}>
-                <div>
-                  <label className="label" htmlFor={`c-name-${c.id}`}>Name</label>
-                  <Input id={`c-name-${c.id}`} value={c.name} onChange={(e) => updateComponent(c.id, { name: e.target.value })} placeholder="e.g. Quizzes" />
-                </div>
-                <div>
-                  <label className="label" htmlFor={`c-weight-${c.id}`}>Weight %</label>
-                  <Input id={`c-weight-${c.id}`} type="number" min={0} max={100} value={c.weight} onChange={(e) => updateComponent(c.id, { weight: e.target.value })} />
-                </div>
-                <div>
-                  <label className="label" htmlFor={`c-drop-${c.id}`}>Drop lowest</label>
-                  <Input id={`c-drop-${c.id}`} type="number" min={0} step={1} value={c.dropLowest} onChange={(e) => updateComponent(c.id, { dropLowest: e.target.value })} placeholder="0" />
-                </div>
-              </div>
-            </div>
-          ))}
+          {form.components.map((c, idx) => (<div key={c.id} className="card-muted" style={{ padding: 12 }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', marginBottom: 10 }}><div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)' }}>Component {idx + 1}</div><button className="btn btn-ghost btn-sm" aria-label={`Remove ${c.name || `component ${idx + 1}`}`} onClick={() => setComponentToRemove(c.id)}><X size={14} /> Remove</button></div><div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.4fr) minmax(90px,.6fr) minmax(90px,.6fr)', gap: 8 }}><div><label className="label" htmlFor={`c-name-${c.id}`}>Name</label><Input id={`c-name-${c.id}`} value={c.name} onChange={(e) => updateComponent(c.id, { name: e.target.value })} placeholder="e.g. Quizzes" /></div><div><label className="label" htmlFor={`c-weight-${c.id}`}>Weight %</label><Input id={`c-weight-${c.id}`} type="number" min={0} max={100} value={c.weight} onChange={(e) => updateComponent(c.id, { weight: e.target.value })} /></div><div><label className="label" htmlFor={`c-drop-${c.id}`}>Drop lowest</label><Input id={`c-drop-${c.id}`} type="number" min={0} step={1} value={c.dropLowest} onChange={(e) => updateComponent(c.id, { dropLowest: e.target.value })} placeholder="0" /></div></div></div>))}
         </div>
-
-        <div style={{ marginTop: 12, padding: 12, borderRadius: 12, border: `1px solid ${weightOk ? 'rgba(74,222,128,0.25)' : 'rgba(251,191,36,0.28)'}`, background: weightOk ? 'rgba(74,222,128,0.06)' : 'rgba(251,191,36,0.06)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13 }}>
-            <span style={{ fontWeight: 600 }}>Total weight</span>
-            <span className="tnum" style={{ fontWeight: 700 }}>{weightTotal}%</span>
-          </div>
-          <div style={{ marginTop: 4, fontSize: 12, color: weightOk ? '#b7f0c9' : '#f6d58a' }}>
-            {weightOk
-              ? 'Weights total 100%. This configuration can be saved.'
-              : weightValidation.missing > 0
-                ? `Missing ${weightValidation.missing}% to reach 100%. Saving is blocked until total is valid.`
-                : `Excessive by ${weightValidation.excessive}%. Saving is blocked until total is valid.`}
-          </div>
-        </div>
+        <div style={{ marginTop: 12, padding: 12, borderRadius: 12, border: `1px solid ${weightOk ? 'rgba(74,222,128,0.25)' : 'rgba(251,191,36,0.28)'}`, background: weightOk ? 'rgba(74,222,128,0.06)' : 'rgba(251,191,36,0.06)' }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13 }}><span style={{ fontWeight: 600 }}>Total weight</span><span className="tnum" style={{ fontWeight: 700 }}>{weightTotal}%</span></div><div style={{ marginTop: 4, fontSize: 12, color: weightOk ? '#b7f0c9' : '#f6d58a' }}>{weightOk ? 'Weights total 100%. This configuration can be saved.' : weightValidation.missing > 0 ? `Missing ${weightValidation.missing}% to reach 100%. Saving is blocked until total is valid.` : `Excessive by ${weightValidation.excessive}%. Saving is blocked until total is valid.`}</div></div>
+        </>)}
       </Modal>
 
       <Modal open={!!componentToRemove} title="Remove component?" description="Remove this grading component from the subject draft?" onClose={() => setComponentToRemove(null)}

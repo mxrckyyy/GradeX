@@ -23,3 +23,8 @@ export function formatRawScore(score: number | null): string {
 export function formatScoreFraction(score: number | null, maxScore: number): string {
   return `${formatRawScore(score)} / ${String(maxScore)}`
 }
+
+export function getPercentageGradeStatus(current: number | null, passingMark: number): 'No grade yet' | 'Passing' | 'Below passing mark' {
+  if (current === null || !Number.isFinite(current)) return 'No grade yet'
+  return current >= passingMark ? 'Passing' : 'Below passing mark'
+}

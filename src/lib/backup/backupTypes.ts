@@ -1,8 +1,8 @@
 import type { Settings, Subject, Template } from '../../types'
 
 export const BACKUP_APP = 'Gradex' as const
-export const BACKUP_FORMAT_VERSION = 1 as const
-export const SUPPORTED_BACKUP_VERSIONS = [1] as const
+export const BACKUP_FORMAT_VERSION = 2 as const
+export const SUPPORTED_BACKUP_VERSIONS = [1, 2] as const
 
 export type BackupPayload = {
   app: typeof BACKUP_APP

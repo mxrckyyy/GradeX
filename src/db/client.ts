@@ -117,7 +117,38 @@ function migrate(db: IDBDatabase, tx: IDBTransaction, oldVersion: number): void 
     meta.put({ key: META_SCHEMA_VERSION_KEY, value: DB_VERSION })
     meta.put({ key: META_APP_KEY, value: 'Gradex' })
   }
-  // Future migrations: if (oldVersion < 2) { ... }
+
+  if (oldVersion < 2) {
+    // Safe v1->v2: normalize existing records into explicit grading model. No period auto-mapping.
+    const subjectsStore = tx.objectStore(STORES.subjects)
+    const templatesStore = tx.objectStore(STORES.templates)
+    const metaStore = tx.objectStore(STORES.meta)
+
+    subjectsStore.openCursor().onsuccess = (e) => {
+      const cursor = (e.target as IDBRequest<IDBCursorWithValue | null>).result
+      if (!cursor) return
+      const value = cursor.value as any
+      if (value && value.gradingModel !== 'period-v2' && value.gradingModel !== 'legacy-v1') {
+        const next = { ...value, gradingModel: 'legacy-v1', components: Array.isArray(value.components) ? value.components : [] }
+        cursor.update(next)
+      }
+      cursor.continue()
+    }
+
+    templatesStore.openCursor().onsuccess = (e) => {
+      const cursor = (e.target as IDBRequest<IDBCursorWithValue | null>).result
+      if (!cursor) return
+      const value = cursor.value as any
+      if (value && value.gradingModel !== 'period-v2' && value.gradingModel !== 'legacy-v1') {
+        const next = { ...value, gradingModel: 'legacy-v1', components: Array.isArray(value.components) ? value.components : [] }
+        cursor.update(next)
+      }
+      cursor.continue()
+    }
+
+    metaStore.put({ key: META_SCHEMA_VERSION_KEY, value: 2 })
+    metaStore.put({ key: 'migration_v1_to_v2', value: { status: 'completed', at: new Date().toISOString() } })
+  }
 }
 
 export async function withStore<T>(storeName: string, mode: IDBTransactionMode, fn: (store: IDBObjectStore, tx: IDBTransaction) => Promise<T> | T): Promise<T> {

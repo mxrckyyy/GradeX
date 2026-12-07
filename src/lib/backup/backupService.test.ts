@@ -55,7 +55,7 @@ describe('backup export', () => {
 
     const payload = await buildBackupPayload()
     expect(payload.app).toBe('Gradex')
-    expect(payload.backupVersion).toBe(1)
+    expect(payload.backupVersion).toBe(2)
     expect(payload.schemaVersion).toBe(DB_VERSION)
     expect(new Date(payload.exportedAt).toString()).not.toBe('Invalid Date')
     expect(payload.data.subjects).toHaveLength(1)

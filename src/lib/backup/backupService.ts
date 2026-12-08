@@ -187,12 +187,23 @@ export function validateBackupPayload(value: unknown): BackupValidationResult {
   return { ok: true, backup, preview, warnings: [] }
 }
 
-export async function restoreBackupPayload(backup: BackupPayload): Promise<void> {
-  // All validation must be done before calling this. This function performs atomic full replacement.
+export async function restoreBackupPayload(payload: unknown): Promise<void> {
+  // Defense-in-depth: validate before opening any destructive transaction.
+  // Uses the same validation/normalization rules as backup import (supports v1/v2, legacy-v1/period-v2).
+  const checked = validateBackupPayload(payload)
+  if (!checked.ok) {
+    const details = checked.errors.slice(0, 3).join(' ')
+    throw new Error(`Backup restore failed validation: ${details || 'Invalid backup payload.'}`)
+  }
+  const backup = checked.backup
+
+  // Atomic full replacement. Clears only after validation succeeds.
   await withStores([STORES.subjects, STORES.templates, STORES.settings, STORES.meta], 'readwrite', async (stores) => {
     await reqToPromise(stores[STORES.subjects].clear())
     await reqToPromise(stores[STORES.templates].clear())
     await reqToPromise(stores[STORES.settings].clear())
+    // Restore rebuilds canonical metadata for the restored database (schema/app). It does not import
+    // unrelated local migration-history markers such as migration_v1_to_v2.
     await reqToPromise(stores[STORES.meta].clear())
 
     for (const subject of backup.data.subjects) {

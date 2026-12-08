@@ -1,10 +1,11 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import 'fake-indexeddb/auto'
-import { DB_NAME, DB_VERSION } from '../../db/schema'
-import { closeDatabase, openDatabase, resetDatabaseForTests } from '../../db/client'
+import { DB_NAME, DB_VERSION, META_APP_KEY, META_SCHEMA_VERSION_KEY, SETTINGS_KEY, STORES } from '../../db/schema'
+import { closeDatabase, openDatabase, reqToPromise, resetDatabaseForTests, withStore } from '../../db/client'
 import { subjectsRepo } from '../../repositories/subjectsRepo'
 import { templatesRepo } from '../../repositories/templatesRepo'
 import { settingsRepo } from '../../repositories/settingsRepo'
+import { metaRepo } from '../../repositories/metaRepo'
 import { buildBackupPayload, parseBackupJson, validateBackupPayload, restoreBackupPayload } from './backupService'
 import type { BackupPayload } from './backupTypes'
 
@@ -138,6 +139,86 @@ describe('restore', () => {
     const subjects = await subjectsRepo.list()
     expect(subjects).toHaveLength(1)
     expect(subjects[0].id).toBe('sub-a')
+  })
+
+  it('rejects invalid direct restore before destructive writes and leaves all stores untouched', async () => {
+    await subjectsRepo.put(subjectA as any)
+    await templatesRepo.put(templateA as any)
+    await settingsRepo.put({ gradingScale: 'philippine', passingMark: 60, targetGrade: 91, updatedAt: '2026-01-03T00:00:00.000Z' })
+    await metaRepo.put('migration_v1_to_v2', { status: 'completed', from: 1, to: 2 })
+    await metaRepo.put('local-only-marker', { keep: true })
+
+    const subjectsBefore = await subjectsRepo.list()
+    const templatesBefore = await templatesRepo.list()
+    const settingsBefore = await settingsRepo.get()
+    const metaBefore = await withStore(STORES.meta, 'readonly', async (store) => await reqToPromise(store.getAll() as IDBRequest<Array<{ key: string; value: unknown }>>))
+
+    const txSpy = vi.spyOn(IDBDatabase.prototype, 'transaction')
+    const bad = { app: 'Gradex', backupVersion: 1, schemaVersion: 1, exportedAt: new Date().toISOString(), data: { subjects: [{ bad: true }], templates: [], settings: { gradingScale: 'percentage', passingMark: 75, targetGrade: 85 } } }
+    await expect(restoreBackupPayload(bad)).rejects.toThrow(/Backup restore failed validation/)
+    expect(txSpy).not.toHaveBeenCalled()
+    txSpy.mockRestore()
+
+    expect(await subjectsRepo.list()).toEqual(subjectsBefore)
+    expect(await templatesRepo.list()).toEqual(templatesBefore)
+    expect(await settingsRepo.get()).toEqual(settingsBefore)
+    const metaAfter = await withStore(STORES.meta, 'readonly', async (store) => await reqToPromise(store.getAll() as IDBRequest<Array<{ key: string; value: unknown }>>))
+    expect(metaAfter).toEqual(metaBefore)
+  })
+
+  it('rejects structurally invalid direct restore payload without mutating existing data', async () => {
+    await subjectsRepo.put(subjectA as any)
+    await templatesRepo.put(templateA as any)
+    await settingsRepo.put({ gradingScale: 'percentage', passingMark: 75, targetGrade: 85, updatedAt: '2026-01-03T00:00:00.000Z' })
+
+    const subjectsBefore = await subjectsRepo.list()
+    const templatesBefore = await templatesRepo.list()
+    const settingsBefore = await settingsRepo.get()
+    const metaBefore = await withStore(STORES.meta, 'readonly', async (store) => await reqToPromise(store.getAll() as IDBRequest<Array<{ key: string; value: unknown }>>))
+
+    await expect(restoreBackupPayload({ nope: true })).rejects.toThrow(/Backup restore failed validation/)
+
+    expect(await subjectsRepo.list()).toEqual(subjectsBefore)
+    expect(await templatesRepo.list()).toEqual(templatesBefore)
+    expect(await settingsRepo.get()).toEqual(settingsBefore)
+    expect(await withStore(STORES.meta, 'readonly', async (store) => await reqToPromise(store.getAll() as IDBRequest<Array<{ key: string; value: unknown }>>))).toEqual(metaBefore)
+  })
+
+  it('valid direct restore rebuilds canonical meta and preserves full replacement semantics', async () => {
+    await subjectsRepo.put({ ...subjectA, id: 'old-sub', name: 'Old' } as any)
+    await templatesRepo.put({ ...templateA, id: 'old-tpl', name: 'Old Template' } as any)
+    await settingsRepo.put({ gradingScale: 'philippine', passingMark: 60, targetGrade: 91, updatedAt: '2026-01-05T00:00:00.000Z' })
+    await metaRepo.put('migration_v1_to_v2', { status: 'completed', from: 1, to: 2 })
+    await metaRepo.put('local-only-marker', { keep: true })
+
+    const backup: BackupPayload = {
+      app: 'Gradex', backupVersion: 2, schemaVersion: 2, exportedAt: '2026-01-09T00:00:00.000Z',
+      data: {
+        subjects: [{ ...subjectA, id: 'new-sub', name: 'Restored Math' } as any],
+        templates: [{ ...templateA, id: 'new-tpl', name: 'Restored Template' } as any],
+        settings: { gradingScale: 'percentage', passingMark: 70, targetGrade: 88, updatedAt: '2026-01-08T00:00:00.000Z' },
+      },
+    }
+
+    await restoreBackupPayload(backup)
+
+    const subjects = await subjectsRepo.list()
+    const templates = await templatesRepo.list()
+    expect(subjects).toHaveLength(1)
+    expect(subjects[0].id).toBe('new-sub')
+    expect(templates).toHaveLength(1)
+    expect(templates[0].id).toBe('new-tpl')
+    expect(await settingsRepo.get()).toEqual({ gradingScale: 'percentage', passingMark: 70, targetGrade: 88, updatedAt: '2026-01-08T00:00:00.000Z' })
+
+    // Restore rebuilds canonical metadata for the restored DB; it does not import unrelated local migration-history markers.
+    const metaRecords = await withStore(STORES.meta, 'readonly', async (store) => await reqToPromise(store.getAll() as IDBRequest<Array<{ key: string; value: unknown }>>))
+    expect(metaRecords).toEqual(expect.arrayContaining([
+      { key: META_SCHEMA_VERSION_KEY, value: DB_VERSION },
+      { key: META_APP_KEY, value: 'Gradex' },
+    ]))
+    expect(metaRecords.find((r) => r.key === 'migration_v1_to_v2')).toBeUndefined()
+    expect(metaRecords.find((r) => r.key === 'local-only-marker')).toBeUndefined()
+    expect(metaRecords).toHaveLength(2)
   })
 
   it('preserves original data if restore transaction fails (rollback)', async () => {

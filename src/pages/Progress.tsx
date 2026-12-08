@@ -25,8 +25,8 @@ export function Progress() {
     <div>
       <div style={{ marginBottom: 24 }}>
         <div className="eyebrow">Progress</div>
-        <h1 className="page-title">Progress</h1>
-        <p className="muted" style={{ margin: '6px 0 0', fontSize: 14 }}>Academic standing based on your saved subjects and recorded scores.</p>
+        <h1 className="page-title">Your progress</h1>
+        <p className="muted" style={{ margin: '6px 0 0', fontSize: 14 }}>See how you're doing based on your saved scores.</p>
       </div>
 
       {error ? <div className="card" role="alert" style={{ padding: 12, marginBottom: 16, borderColor: 'rgba(248,113,113,0.35)', color: '#fecaca', fontSize: 13 }}>Could not load progress data: {error} <button className="btn btn-ghost btn-sm" onClick={() => void refresh()}>Retry</button></div> : null}
@@ -59,17 +59,17 @@ export function Progress() {
 
           <section style={{ gridColumn: 'span 12' }} className="progress-left">
             <Card style={{ padding: 24, background: 'linear-gradient(135deg,#8B5CF6 0%, #5B2DB8 100%)', border: '1px solid rgba(255,255,255,0.08)' }}>
-              <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: 'rgba(245,243,250,0.82)' }}>Current GWA</p>
+              <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: 'rgba(245,243,250,0.82)' }}>GWA (General Weighted Average)</p>
               <div style={{ fontSize: 44, lineHeight: 1.1, fontWeight: 800, marginTop: 8, fontVariantNumeric: 'tabular-nums' }}>{formatGrade(gwa.gwa)}</div>
               <p style={{ margin: '10px 0 0', fontSize: 14, color: 'rgba(245,243,250,0.82)' }}>
-                {gwa.gwa === null ? 'No GWA-eligible graded subjects yet.' : `Unit-weighted across ${gwa.includedSubjects.length} eligible subject${gwa.includedSubjects.length === 1 ? '' : 's'}.`}
+                {gwa.gwa === null ? 'No grades yet for subjects included in GWA.' : `Average of ${gwa.includedSubjects.length} subject${gwa.includedSubjects.length === 1 ? '' : 's'} included in GWA (weighted by units).`}
               </p>
               <div style={{ marginTop: 18 }}>
                 <div style={{ height: 8, borderRadius: 999, background: 'rgba(255,255,255,0.2)', overflow: 'hidden' }}>
                   <div style={{ width: `${Math.max(0, Math.min(100, averageCompletion ?? 0))}%`, height: '100%', borderRadius: 999, background: '#fff' }} />
                 </div>
                 <div style={{ marginTop: 8, fontSize: 12, color: 'rgba(245,243,250,0.82)' }}>
-                  {averageCompletion === null ? 'No completion data yet' : `${formatPercentWhole(averageCompletion)}% average completion (average of subject completion percentages)`}
+                  {averageCompletion === null ? 'No completion data yet' : `${formatPercentWhole(averageCompletion)}% average completion across subjects`}
                 </div>
               </div>
             </Card>
@@ -119,11 +119,11 @@ export function Progress() {
               <SectionHeader title="Summary" subtitle="Real data snapshot." />
               {[
                 ['Total subjects', String(subjects.length)],
-                ['With grades', String(countSubjectsWithGrades(metrics))],
-                ['No grades yet', String(ungradedCount)],
+                ['Subjects with grades', String(countSubjectsWithGrades(metrics))],
+                ['Needs scores', String(ungradedCount)],
                 ['Total units', String(totalUnits)],
-                ['GWA-eligible (not excluded)', String(subjects.filter((s) => !s.excludeFromGWA).length)],
-                ['Excluded from GWA', String(excludedCount)],
+                ['Included in GWA', String(subjects.filter((s) => !s.excludeFromGWA).length)],
+                ["Not included in GWA", String(excludedCount)],
               ].map(([label, value], i, arr) => (
                 <div key={label} style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0', borderBottom: i === arr.length - 1 ? 'none' : '1px solid var(--color-border)' }}>
                   <span className="muted" style={{ fontSize: 14 }}>{label}</span>

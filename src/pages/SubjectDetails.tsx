@@ -43,6 +43,10 @@ export function SubjectDetails() {
   const [examModal, setExamModal] = useState<{ periodId: GradingPeriodId; score: string; maxScore: string; notRecorded: boolean } | null>(null)
   const [migrateOpen, setMigrateOpen] = useState(false)
   const [mappings, setMappings] = useState<LegacyComponentMapping[]>([])
+  const [catModal, setCatModal] = useState<{ mode: 'add' | 'rename' | 'weight'; categoryId?: string; name: string; weight: string } | null>(null)
+  const [catDelete, setCatDelete] = useState<{ id: string; name: string; scoreCount: number } | null>(null)
+  const [editDetailsOpen, setEditDetailsOpen] = useState(false)
+  const [detailsForm, setDetailsForm] = useState<{ name: string; units: string; excludeFromGWA: boolean }>({ name: '', units: '3', excludeFromGWA: false })
 
   const prediction = useMemo(() => subject && subject.gradingModel !== 'period-v2' ? calculateSubjectPrediction(subject.components) : null, [subject])
   const predValue = prediction?.ok ? prediction.value : null
@@ -56,7 +60,14 @@ export function SubjectDetails() {
   if (notFound || !subject) return <EmptyState title="Subject not found" message="This subject isn't available in local data." action={<Button onClick={() => navigate('/subjects')}>Back to subjects</Button>} />
   const subj = subject
 
-  function openEdit() { if (subj.gradingModel === 'period-v2') { setNotice('Period grading subjects: edit name/units by re-creating is not enabled in this build; use period sections for grading config.'); return } setSubjectForm({ name: subj.name, units: String(subj.units), excludeFromGWA: !!subj.excludeFromGWA, components: toComponentForms(subj) }); setEditOpen(true) }
+  function openEdit() {
+    if (subj.gradingModel === 'period-v2') {
+      setDetailsForm({ name: subj.name, units: String(subj.units), excludeFromGWA: !!subj.excludeFromGWA })
+      setEditDetailsOpen(true)
+      return
+    }
+    setSubjectForm({ name: subj.name, units: String(subj.units), excludeFromGWA: !!subj.excludeFromGWA, components: toComponentForms(subj) }); setEditOpen(true)
+  }
   function updateComponent(idv: string, patch: Partial<ComponentForm>) { setSubjectForm((f) => f ? { ...f, components: f.components.map((c) => c.id === idv ? { ...c, ...patch } : c) } : f) }
   function addComponent() { setSubjectForm((f) => f ? { ...f, components: [...f.components, { id: newId('comp'), name: '', weight: '0', dropLowest: '' }] } : f) }
   function removeComponentDraft(idv: string) { setSubjectForm((f) => f ? { ...f, components: f.components.filter((c) => c.id !== idv) } : f); setComponentToRemove(null) }
@@ -110,10 +121,51 @@ export function SubjectDetails() {
     const next = (subj.gradingPeriods ?? []).map((p) => p.id !== activePeriod.id ? p : mutator(p))
     setSaving(true); try { const r = await updatePeriodV2Subject(subj, { name: subj.name, units: subj.units, excludeFromGWA: !!subj.excludeFromGWA, gradingPeriods: next }); if (!r.ok) { setNotice(r.message); return } await refresh() } finally { setSaving(false) }
   }
-  async function addPeriodCategory() { const name = window.prompt('Category name'); if (!name || !name.trim()) return; await mutatePeriodCategories((p: any) => ({ ...p, classStandingCategories: [...p.classStandingCategories, { id: newId('cat'), name: name.trim(), weight: 0, scores: [] }] })) }
-  async function editCategoryWeight(catId: string, current: number) { const raw = window.prompt('Category weight (% of Class Standing)', String(current)); if (raw === null) return; const weight = Number(raw); if (!Number.isFinite(weight) || weight < 0) { setNotice('Weight must be a non-negative number.'); return } await mutatePeriodCategories((p: any) => ({ ...p, classStandingCategories: p.classStandingCategories.map((c: any) => c.id === catId ? { ...c, weight } : c) })) }
-  async function renameCategory(catId: string, current: string) { const name = window.prompt('Category name', current); if (!name || !name.trim()) return; await mutatePeriodCategories((p: any) => ({ ...p, classStandingCategories: p.classStandingCategories.map((c: any) => c.id === catId ? { ...c, name: name.trim() } : c) })) }
-  async function removeCategory(catId: string) { const cat = activePeriod?.classStandingCategories.find((c) => c.id === catId); if (!cat) return; if (cat.scores.length > 0) { if (!window.confirm(`"${cat.name}" has ${cat.scores.length} score(s). Removing it will remove those scores from this period setup. Continue?`)) return } else { if (!window.confirm(`Remove category "${cat.name}"?`)) return } await mutatePeriodCategories((p: any) => ({ ...p, classStandingCategories: p.classStandingCategories.filter((c: any) => c.id !== catId) })) }
+  function openAddCategory() { setCatModal({ mode: 'add', name: '', weight: '0' }) }
+  function openRenameCategory(catId: string, current: string) { setCatModal({ mode: 'rename', categoryId: catId, name: current, weight: '' }) }
+  function openEditCategoryWeight(catId: string, current: number) { setCatModal({ mode: 'weight', categoryId: catId, name: '', weight: String(current) }) }
+  function openRemoveCategory(catId: string) { const cat = activePeriod?.classStandingCategories.find((c) => c.id === catId); if (!cat) return; setCatDelete({ id: catId, name: cat.name, scoreCount: cat.scores.length }) }
+
+  async function saveCategoryModal() {
+    if (!catModal || saving) return
+    if (catModal.mode === 'add') {
+      const name = catModal.name.trim(); const weight = Number(catModal.weight)
+      if (!name) { setNotice('Category name is required.'); return }
+      if (!Number.isFinite(weight) || weight < 0) { setNotice('Weight must be a non-negative number.'); return }
+      await mutatePeriodCategories((p: any) => ({ ...p, classStandingCategories: [...p.classStandingCategories, { id: newId('cat'), name, weight, scores: [] }] }))
+      setCatModal(null); return
+    }
+    if (catModal.mode === 'rename' && catModal.categoryId) {
+      const name = catModal.name.trim(); if (!name) { setNotice('Category name is required.'); return }
+      await mutatePeriodCategories((p: any) => ({ ...p, classStandingCategories: p.classStandingCategories.map((c: any) => c.id === catModal.categoryId ? { ...c, name } : c) }))
+      setCatModal(null); return
+    }
+    if (catModal.mode === 'weight' && catModal.categoryId) {
+      const weight = Number(catModal.weight); if (!Number.isFinite(weight) || weight < 0) { setNotice('Weight must be a non-negative number.'); return }
+      await mutatePeriodCategories((p: any) => ({ ...p, classStandingCategories: p.classStandingCategories.map((c: any) => c.id === catModal.categoryId ? { ...c, weight } : c) }))
+      setCatModal(null)
+    }
+  }
+
+  async function confirmRemoveCategory() {
+    if (!catDelete || saving) return
+    await mutatePeriodCategories((p: any) => ({ ...p, classStandingCategories: p.classStandingCategories.filter((c: any) => c.id !== catDelete.id) }))
+    setCatDelete(null)
+  }
+
+  async function savePeriodDetails() {
+    if (subj.gradingModel !== 'period-v2' || saving) return
+    const name = detailsForm.name.trim(); const units = Number(detailsForm.units)
+    if (!name || !Number.isFinite(units) || units <= 0) { setNotice('Enter a subject name and valid units (greater than 0).'); return }
+    setSaving(true)
+    try {
+      const r = await updatePeriodV2Subject(subj, { name, units, excludeFromGWA: detailsForm.excludeFromGWA, gradingPeriods: subj.gradingPeriods ?? [] })
+      if (!r.ok) { setNotice(r.message); return }
+      setNotice('Subject details updated.')
+      setEditDetailsOpen(false)
+      await refresh()
+    } finally { setSaving(false) }
+  }
 
   return (
     <div>
@@ -162,7 +214,7 @@ export function SubjectDetails() {
                 </div>
                 <div style={{ fontSize: 14 }}><strong>Score:</strong> {scoreText(activePeriod.majorExam.score, activePeriod.majorExam.maxScore)} {activePeriod.majorExam.score === null ? <span className="muted">(missing)</span> : null}</div>
               </Card>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}><SectionHeader title="Class Standing (60%)" subtitle="Categories total 100% of Class Standing (not 100% of period)." /><Button variant="secondary" size="sm" onClick={() => void addPeriodCategory()}><Plus size={14} /> Add category</Button></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}><SectionHeader title="Class Standing (60%)" subtitle="Category weights must total 100% of Class Standing." /><Button variant="secondary" size="sm" onClick={openAddCategory}><Plus size={14} aria-hidden="true" /> Add category</Button></div>
               {activePeriod.classStandingCategories.length === 0 ? <EmptyState title="No class standing categories" message="Add categories and set weights totaling 100% of Class Standing." /> : null}
               {activePeriod.classStandingCategories.map((c) => {
                 const compResult = calculateComponentPercent({ id: c.id, name: c.name, weight: c.weight, dropLowest: c.dropLowest, scores: c.scores })
@@ -171,13 +223,18 @@ export function SubjectDetails() {
                   <Card key={c.id} style={{ padding: 20 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start', flexWrap: 'wrap', marginBottom: 14 }}>
                       <div><div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}><h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{c.name}</h3><span className="badge">{c.weight}% of CS</span><span className="badge" style={{ background: 'rgba(139,92,246,0.12)', color: 'var(--color-accent-soft)' }}>Grade: {formatGrade(compResult.ok ? compResult.value.percent : null)}</span></div><p className="muted" style={{ margin: '6px 0 0', fontSize: 13 }}>{compResult.ok ? `${compResult.value.recordedCount} recorded • ${compResult.value.droppedCount} dropped` : compResult.issues[0]?.message}</p></div>
-                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><Button variant="secondary" size="sm" onClick={() => void renameCategory(c.id, c.name)}>Rename</Button><Button variant="secondary" size="sm" onClick={() => void editCategoryWeight(c.id, c.weight)}>Weight</Button><Button variant="secondary" size="sm" onClick={() => setCatScoreModal({ ...emptyScore, componentId: c.id, periodId: activePeriod.id })}><Plus size={14} /> Add score</Button><Button variant="danger" size="sm" onClick={() => void removeCategory(c.id)}>Remove</Button></div>
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        <Button variant="secondary" size="sm" onClick={() => openRenameCategory(c.id, c.name)}>Rename</Button>
+                        <Button variant="secondary" size="sm" onClick={() => openEditCategoryWeight(c.id, c.weight)}>Edit weight</Button>
+                        <Button variant="secondary" size="sm" onClick={() => setCatScoreModal({ ...emptyScore, componentId: c.id, periodId: activePeriod.id })}><Plus size={14} aria-hidden="true" /> Add score</Button>
+                        <Button variant="danger" size="sm" onClick={() => openRemoveCategory(c.id)}>Remove category</Button>
+                      </div>
                     </div>
                     {c.scores.length === 0 ? <div style={{ padding: 16, border: '1px dashed var(--color-border)', borderRadius: 12, color: 'var(--color-text-secondary)', fontSize: 14 }}>No scores yet.</div> : (
                       <div style={{ display: 'flex', flexDirection: 'column' }}>{c.scores.map((sc, i) => { const isDropped = drop.dropped.some((d) => d.id === sc.id); return (
                         <div key={sc.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '12px 0', borderBottom: i === c.scores.length - 1 ? 'none' : '1px solid var(--color-border)', alignItems: 'center', flexWrap: 'wrap', opacity: isDropped ? 0.75 : 1 }}>
                           <div style={{ minWidth: 180 }}><div style={{ fontSize: 14, fontWeight: 600, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><span>{sc.label}</span>{isDropped ? <span className="badge">Dropped</span> : null}{sc.score === null ? <span className="badge">Missing</span> : null}</div><div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{formatDate(sc.date)}</div></div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginLeft: 'auto' }}><div style={{ fontVariantNumeric: 'tabular-nums', fontSize: 14, fontWeight: 600 }}>{scoreText(sc.score, sc.maxScore)}</div><button className="btn btn-ghost btn-sm" aria-label={`Edit ${sc.label}`} onClick={() => setCatScoreModal({ componentId: c.id, periodId: activePeriod.id, scoreId: sc.id, label: sc.label, score: sc.score === null ? '' : String(sc.score), maxScore: String(sc.maxScore), date: sc.date ?? '', notRecorded: sc.score === null })}><Pencil size={14} /></button><button className="btn btn-ghost btn-sm" aria-label={`Delete ${sc.label}`} onClick={() => void removeCatScore(activePeriod.id, c.id, sc.id)}><Trash2 size={14} /></button></div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginLeft: 'auto' }}><div style={{ fontVariantNumeric: 'tabular-nums', fontSize: 14, fontWeight: 600 }}>{scoreText(sc.score, sc.maxScore)}</div><button className="btn btn-ghost btn-sm" aria-label={`Edit ${sc.label}`} title="Edit score" onClick={() => setCatScoreModal({ componentId: c.id, periodId: activePeriod.id, scoreId: sc.id, label: sc.label, score: sc.score === null ? '' : String(sc.score), maxScore: String(sc.maxScore), date: sc.date ?? '', notRecorded: sc.score === null })}><Pencil size={14} aria-hidden="true" /> Edit</button><button className="btn btn-ghost btn-sm" aria-label={`Delete ${sc.label}`} title="Delete score" onClick={() => void removeCatScore(activePeriod.id, c.id, sc.id)} style={{ color: '#ffb4b4' }}><Trash2 size={14} aria-hidden="true" /> Delete</button></div>
                         </div>) })}</div>)}
                   </Card>
                 )
@@ -208,7 +265,7 @@ export function SubjectDetails() {
                   <div style={{ display: 'flex', flexDirection: 'column' }}>{c.scores.map((sc, i) => { const isDropped = drop.dropped.some((d) => d.id === sc.id); return (
                     <div key={sc.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '12px 0', borderBottom: i === c.scores.length - 1 ? 'none' : '1px solid var(--color-border)', alignItems: 'center', flexWrap: 'wrap', opacity: isDropped ? 0.75 : 1 }}>
                       <div style={{ minWidth: 180 }}><div style={{ fontSize: 14, fontWeight: 600, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><span>{sc.label}</span>{isDropped ? <span className="badge">Dropped</span> : null}{sc.score === null ? <span className="badge">Missing</span> : null}</div><div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{formatDate(sc.date)}</div></div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginLeft: 'auto' }}><div style={{ fontVariantNumeric: 'tabular-nums', fontSize: 14, fontWeight: 600 }}>{scoreText(sc.score, sc.maxScore)}</div><button className="btn btn-ghost btn-sm" aria-label={`Edit ${sc.label}`} onClick={() => openEditScore(c.id, sc)}><Pencil size={14} /></button><button className="btn btn-ghost btn-sm" aria-label={`Delete ${sc.label}`} onClick={() => setDeleteScore({ componentId: c.id, scoreId: sc.id, label: sc.label })}><Trash2 size={14} /></button></div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginLeft: 'auto' }}><div style={{ fontVariantNumeric: 'tabular-nums', fontSize: 14, fontWeight: 600 }}>{scoreText(sc.score, sc.maxScore)}</div><button className="btn btn-ghost btn-sm" aria-label={`Edit ${sc.label}`} title="Edit score" onClick={() => openEditScore(c.id, sc)}><Pencil size={14} aria-hidden="true" /> Edit</button><button className="btn btn-ghost btn-sm" aria-label={`Delete ${sc.label}`} title="Delete score" onClick={() => setDeleteScore({ componentId: c.id, scoreId: sc.id, label: sc.label })} style={{ color: '#ffb4b4' }}><Trash2 size={14} aria-hidden="true" /> Delete</button></div>
                     </div>) })}</div>)}
               </Card>) })}
           </div>
@@ -221,7 +278,7 @@ export function SubjectDetails() {
           <Field label="Units" htmlFor="edit-sub-units" hint="Number of academic units (greater than 0)."><Input id="edit-sub-units" type="number" min={1} step={1} aria-describedby="edit-sub-units-hint" value={subjectForm.units} onChange={(e) => setSubjectForm({ ...subjectForm, units: e.target.value })} /></Field>
           <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, color: 'var(--color-text-secondary)', marginBottom: 16 }}><input type="checkbox" checked={subjectForm.excludeFromGWA} onChange={(e) => setSubjectForm({ ...subjectForm, excludeFromGWA: e.target.checked })} /> Exclude this subject from GWA</label>
           <div style={{ marginTop: 8, marginBottom: 8, display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}><div><div style={{ fontSize: 14, fontWeight: 700 }}>Grading components</div><div className="muted" style={{ fontSize: 12, marginTop: 2 }}>Weights must total 100%.</div></div><Button variant="secondary" size="sm" onClick={addComponent}><Plus size={14} /> Add component</Button></div>
-          <div style={{ display: 'grid', gap: 10 }}>{subjectForm.components.map((c, idx) => (<div key={c.id} className="card-muted" style={{ padding: 12 }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', marginBottom: 10 }}><div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)' }}>Component {idx + 1}</div><button className="btn btn-ghost btn-sm" onClick={() => setComponentToRemove(c.id)}><X size={14} /> Remove</button></div><div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.4fr) minmax(90px,.6fr) minmax(90px,.6fr)', gap: 8 }}><div><label className="label" htmlFor={`ec-name-${c.id}`}>Name</label><Input id={`ec-name-${c.id}`} value={c.name} onChange={(e) => updateComponent(c.id, { name: e.target.value })} /></div><div><label className="label" htmlFor={`ec-weight-${c.id}`}>Weight %</label><Input id={`ec-weight-${c.id}`} type="number" min={0} max={100} value={c.weight} onChange={(e) => updateComponent(c.id, { weight: e.target.value })} /></div><div><label className="label" htmlFor={`ec-drop-${c.id}`}>Drop lowest</label><Input id={`ec-drop-${c.id}`} type="number" min={0} step={1} value={c.dropLowest} onChange={(e) => updateComponent(c.id, { dropLowest: e.target.value })} placeholder="0" /></div></div></div>))}</div>
+          <div style={{ display: 'grid', gap: 10 }}>{subjectForm.components.map((c, idx) => (<div key={c.id} className="card-muted" style={{ padding: 12 }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', marginBottom: 10 }}><div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)' }}>Component {idx + 1}</div><button className="btn btn-ghost btn-sm" onClick={() => setComponentToRemove(c.id)}><X size={14} /> Remove</button></div><div className="component-editor-grid"><div><label className="label" htmlFor={`ec-name-${c.id}`}>Name</label><Input id={`ec-name-${c.id}`} value={c.name} onChange={(e) => updateComponent(c.id, { name: e.target.value })} /></div><div><label className="label" htmlFor={`ec-weight-${c.id}`}>Weight %</label><Input id={`ec-weight-${c.id}`} type="number" min={0} max={100} value={c.weight} onChange={(e) => updateComponent(c.id, { weight: e.target.value })} /></div><div><label className="label" htmlFor={`ec-drop-${c.id}`}>Drop lowest</label><Input id={`ec-drop-${c.id}`} type="number" min={0} step={1} value={c.dropLowest} onChange={(e) => updateComponent(c.id, { dropLowest: e.target.value })} placeholder="0" /></div></div></div>))}</div>
           {editWeightValidation ? <div style={{ marginTop: 12, padding: 12, borderRadius: 12, border: '1px solid rgba(255,255,255,0.08)' }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13 }}><span style={{ fontWeight: 600 }}>Total weight</span><span className="tnum" style={{ fontWeight: 700 }}>{editWeightValidation.total}%</span></div><div style={{ marginTop: 4, fontSize: 12, color: editWeightValidation.valid ? '#b7f0c9' : '#f6d58a' }}>{editWeightValidation.valid ? 'Valid.' : editWeightValidation.missing > 0 ? `Missing ${editWeightValidation.missing}%.` : `Excessive by ${editWeightValidation.excessive}%.`}</div></div> : null}
         </>) : null}
       </Modal>
@@ -241,7 +298,22 @@ export function SubjectDetails() {
         {scoreModal ? (<><Field label="Label" htmlFor="score-label"><Input id="score-label" value={scoreModal.label} onChange={(e) => setScoreModal({ ...scoreModal, label: e.target.value })} placeholder="e.g. Quiz 1" /></Field><div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}><Field label="Score" htmlFor="score-value" hint={scoreModal.notRecorded ? 'Marked as not recorded (null).' : 'Use 0 for an actual zero score.'}><Input id="score-value" type="number" min={0} disabled={scoreModal.notRecorded} value={scoreModal.score} onChange={(e) => setScoreModal({ ...scoreModal, score: e.target.value })} placeholder="e.g. 18" /></Field><Field label="Max score" htmlFor="score-max"><Input id="score-max" type="number" min={1} value={scoreModal.maxScore} onChange={(e) => setScoreModal({ ...scoreModal, maxScore: e.target.value })} /></Field></div><label style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 14, color: 'var(--color-text-secondary)', marginBottom: 16 }}><input type="checkbox" checked={scoreModal.notRecorded} onChange={(e) => setScoreModal({ ...scoreModal, notRecorded: e.target.checked })} /> Not recorded yet (missing score, not zero)</label><Field label="Date (optional)" htmlFor="score-date"><Input id="score-date" type="date" value={scoreModal.date} onChange={(e) => setScoreModal({ ...scoreModal, date: e.target.value })} /></Field></>) : null}
       </Modal>
       <Modal open={!!deleteScore} title="Delete score?" description={deleteScore ? `Delete "${deleteScore.label}"?` : ''} onClose={() => !saving && setDeleteScore(null)} footer={<><Button variant="ghost" onClick={() => setDeleteScore(null)} disabled={saving}>Cancel</Button><Button variant="danger" onClick={() => void confirmDeleteScore()} disabled={saving}>{saving ? 'Deleting.' : 'Delete score'}</Button></>}><p className="muted" style={{ margin: 0, fontSize: 14 }}>This action cannot be undone.</p></Modal>
-      <Modal open={deleteSubjectOpen} title="Delete subject?" description={`Delete "${subj.name}"?`} onClose={() => !saving && setDeleteSubjectOpen(false)} footer={<><Button variant="ghost" onClick={() => setDeleteSubjectOpen(false)} disabled={saving}>Cancel</Button><Button variant="danger" onClick={() => void confirmDeleteSubject()} disabled={saving}>{saving ? 'Deleting.' : 'Delete subject'}</Button></>}><p className="muted" style={{ margin: 0, fontSize: 14 }}>This removes the subject from local data on this device.</p></Modal>
+      <Modal open={deleteSubjectOpen} title="Delete subject?" description={`Delete "${subj.name}"?`} onClose={() => !saving && setDeleteSubjectOpen(false)} footer={<><Button variant="ghost" onClick={() => setDeleteSubjectOpen(false)} disabled={saving}>Cancel</Button><Button variant="danger" onClick={() => void confirmDeleteSubject()} disabled={saving}>{saving ? 'Deleting…' : 'Delete subject'}</Button></>}><p className="muted" style={{ margin: 0, fontSize: 14 }}>This removes the subject and its scores from this device.</p></Modal>
+
+      <Modal open={!!catModal} title={catModal?.mode === 'add' ? 'Add category' : catModal?.mode === 'rename' ? 'Rename category' : 'Edit category weight'} description={catModal?.mode === 'weight' ? 'Set the category weight as a percent of Class Standing.' : undefined} onClose={() => !saving && setCatModal(null)} footer={<><Button variant="ghost" onClick={() => setCatModal(null)} disabled={saving}>Cancel</Button><Button onClick={() => void saveCategoryModal()} disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button></>}>
+        {catModal?.mode !== 'weight' ? <Field label="Category name" htmlFor="cat-name"><Input id="cat-name" value={catModal?.name ?? ''} onChange={(e) => setCatModal((m) => m ? { ...m, name: e.target.value } : m)} placeholder="e.g. Quizzes" /></Field> : null}
+        {catModal?.mode !== 'rename' ? <Field label={catModal?.mode === 'weight' ? 'Weight (% of Class Standing)' : 'Starting weight (%)'} htmlFor="cat-weight" hint="Category weights in this period must total 100%."><Input id="cat-weight" type="number" min={0} max={100} value={catModal?.weight ?? ''} onChange={(e) => setCatModal((m) => m ? { ...m, weight: e.target.value } : m)} /></Field> : null}
+      </Modal>
+
+      <Modal open={!!catDelete} title="Remove category?" description={catDelete ? `Remove "${catDelete.name}" from this period?` : ''} onClose={() => !saving && setCatDelete(null)} footer={<><Button variant="ghost" onClick={() => setCatDelete(null)} disabled={saving}>Cancel</Button><Button variant="danger" onClick={() => void confirmRemoveCategory()} disabled={saving}>{saving ? 'Removing…' : 'Remove category'}</Button></>}>
+        <p className="muted" style={{ margin: 0, fontSize: 14 }}>{catDelete && catDelete.scoreCount > 0 ? `This category has ${catDelete.scoreCount} score(s). Removing it will remove those scores from this period setup.` : 'This category has no scores.'}</p>
+      </Modal>
+
+      <Modal open={editDetailsOpen && subj.gradingModel === 'period-v2'} title="Edit subject details" description="Update name, units, or GWA inclusion. Grading periods and scores stay unchanged." onClose={() => !saving && setEditDetailsOpen(false)} footer={<><Button variant="ghost" onClick={() => setEditDetailsOpen(false)} disabled={saving}>Cancel</Button><Button onClick={() => void savePeriodDetails()} disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</Button></>}>
+        <Field label="Subject name" htmlFor="pd-name"><Input id="pd-name" value={detailsForm.name} onChange={(e) => setDetailsForm({ ...detailsForm, name: e.target.value })} /></Field>
+        <Field label="Units" htmlFor="pd-units"><Input id="pd-units" type="number" min={1} step={1} value={detailsForm.units} onChange={(e) => setDetailsForm({ ...detailsForm, units: e.target.value })} /></Field>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, color: 'var(--color-text-secondary)' }}><input type="checkbox" checked={detailsForm.excludeFromGWA} onChange={(e) => setDetailsForm({ ...detailsForm, excludeFromGWA: e.target.checked })} /> Exclude this subject from GWA</label>
+      </Modal>
     </div>
   )
 }

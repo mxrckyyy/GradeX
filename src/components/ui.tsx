@@ -153,7 +153,7 @@ export function Modal({
             <h3 id={titleId} style={{ margin: 0, fontSize: 20, lineHeight: '26px', fontWeight: 700 }}>{title}</h3>
             {description ? <p id={descriptionId} className="muted" style={{ margin: '6px 0 0', fontSize: 14 }}>{description}</p> : null}
           </div>
-          <button type="button" onClick={onClose} aria-label="Close dialog" className="btn btn-ghost btn-icon" style={{ margin: -8 }}>
+          <button type="button" onClick={onClose} aria-label="Close dialog" title="Close" className="btn btn-ghost btn-icon" style={{ margin: -8 }}>
             <X size={18} aria-hidden="true" />
           </button>
         </div>

@@ -30,13 +30,13 @@ export function Simulator() {
   const [targetGrade, setTargetGrade] = useState('90')
   const [targetInitialized, setTargetInitialized] = useState(false)
   const [hypo, setHypo] = useState<Record<string, HypoState>>({})
-  const [notice, setNotice] = useState<string>('Adjust scores to see projected results. Real records stay unchanged.')
+  const [notice, setNotice] = useState<string>('Adjust scores below to preview results.')
 
   useEffect(() => { if (settingsLoading || targetInitialized) return; const saved = settings.targetGrade; setTargetGrade(typeof saved === 'number' && Number.isFinite(saved) && saved >= 0 && saved <= 100 ? String(saved) : '90'); setTargetInitialized(true) }, [settingsLoading, settings.targetGrade, targetInitialized])
   useEffect(() => { if (subjects.length === 0) return; const preferred = id && subjects.some((s) => s.id === id) ? id : (subjectId && subjects.some((s) => s.id === subjectId) ? subjectId : subjects[0].id); if (preferred !== subjectId) setSubjectId(preferred) }, [subjects, id, subjectId])
   const subject = useMemo(() => subjects.find((s) => s.id === subjectId) ?? null, [subjects, subjectId])
   const isPeriodV2 = subject?.gradingModel === 'period-v2'
-  useEffect(() => { if (subject) { setHypo(makeInitialHypo(subject)); setNotice('Loaded saved scores as the starting point. Real records unchanged.') } }, [subject?.id])
+  useEffect(() => { if (subject) { setHypo(makeInitialHypo(subject)); setNotice('Loaded saved scores. Changes here are temporary.') } }, [subject?.id])
 
   const simulatedLegacy = useMemo(() => {
     if (!subject || subject.gradingModel === 'period-v2') return null
@@ -60,7 +60,7 @@ export function Simulator() {
   const realNeeded = useMemo(() => subject && subject.gradingModel !== 'period-v2' && Number.isFinite(targetNum) ? calculateRequiredScore(subject.components, targetNum) : null, [subject, targetNum])
   const simNeeded = useMemo(() => simulatedLegacy && Number.isFinite(targetNum) ? calculateRequiredScore(simulatedLegacy.components, targetNum) : null, [simulatedLegacy, targetNum])
 
-  function setScoreState(scoreId: string, patch: Partial<HypoState>) { setHypo((prev) => ({ ...prev, [scoreId]: { ...(prev[scoreId] ?? { score: '', notRecorded: true }), ...patch } })); setNotice('Projected values updated. Real records unchanged.') }
+  function setScoreState(scoreId: string, patch: Partial<HypoState>) { setHypo((prev) => ({ ...prev, [scoreId]: { ...(prev[scoreId] ?? { score: '', notRecorded: true }), ...patch } })); setNotice('Projection updated.') }
   function reset() { if (subject) { setHypo(makeInitialHypo(subject)); const saved = settings.targetGrade; setTargetGrade(typeof saved === 'number' && Number.isFinite(saved) && saved >= 0 && saved <= 100 ? String(saved) : '90'); setNotice('Reset to saved scores and target.') } }
   function validateHypothetical(): string | null {
     if (!subject) return null
@@ -88,16 +88,17 @@ export function Simulator() {
       <div style={{ marginBottom: 24 }}>
         <div className="eyebrow">Planning tool</div>
         <h1 className="page-title">What-If Simulator</h1>
-        <p className="muted" style={{ margin: '6px 0 0', fontSize: 14 }}>Test possible scores and see projected results. <strong style={{ color: 'var(--color-text-secondary)' }}>Your actual records stay unchanged.</strong></p>
+        <p className="muted" style={{ margin: '6px 0 0', fontSize: 14 }}>Test possible scores without changing saved grades.</p>
       </div>
+      <div className="status-banner status-banner-info" role="status" style={{ marginBottom: 16 }}><strong style={{ color: 'var(--color-text)' }}>Simulation only.</strong> Saved grades won&apos;t change.</div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: 16 }}>
         <Card style={{ gridColumn: 'span 12', padding: 20 }} className="sim-left">
-          <SectionHeader title="Try scores" subtitle="Temporary only — nothing is saved." action={<Button variant="ghost" size="sm" onClick={reset}><RotateCcw size={14} /> Reset</Button>} />
+          <SectionHeader title="Try scores" subtitle="Adjust values below. Use Reset to return to saved scores." action={<Button variant="ghost" size="sm" onClick={reset}><RotateCcw size={14} aria-hidden="true" /> Reset</Button>} />
           <Field label="Subject" htmlFor="sim-subject"><Select id="sim-subject" value={subjectId} onChange={(e) => { setSubjectId(e.target.value); }}>{subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
-          {!isPeriodV2 ? <Field label="Target grade (%)" htmlFor="sim-target" hint="Used to estimate the score you still need."><Input id="sim-target" type="number" min={0} max={100} aria-describedby="sim-target-hint" value={targetGrade} onChange={(e) => setTargetGrade(e.target.value)} /></Field> : <div className="muted" style={{ fontSize: 12, marginBottom: 12 }}>Target-needed estimate is shown for legacy subjects. Period grading shows projected Class Standing/period/overall.</div>}
+          {!isPeriodV2 ? <Field label="Grade you're aiming for (%)" htmlFor="sim-target" hint="Used to estimate the score you still need."><Input id="sim-target" type="number" min={0} max={100} aria-describedby="sim-target-hint" value={targetGrade} onChange={(e) => setTargetGrade(e.target.value)} /></Field> : <div className="muted" style={{ fontSize: 12, marginBottom: 12 }}>For period-based subjects, this shows projected period and overall grades.</div>}
           {settingsLoading ? <div className="muted" style={{ fontSize: 12, marginTop: -8, marginBottom: 12 }}>Loading saved target preference...</div> : null}
           {settingsError ? <div role="status" style={{ fontSize: 12, marginTop: -8, marginBottom: 12, color: '#f6d58a' }}>Could not load saved settings. Using default target (90).</div> : null}
-          <div className="card-muted" style={{ padding: 14, marginTop: 8, marginBottom: 16 }}><div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Selected subject</div><div style={{ fontSize: 14 }}>{subject.name}</div><div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{subject.units} units • {isPeriodV2 ? 'Period grading (Prelim/Midterm/Final)' : `${subject.components.length} components`} • {subject.excludeFromGWA ? 'Excluded from GWA' : 'Included in GWA'}</div></div>
+          <div className="card-muted" style={{ padding: 14, marginTop: 8, marginBottom: 16 }}><div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Selected subject</div><div style={{ fontSize: 14 }}>{subject.name}</div><div className="muted" style={{ fontSize: 12, marginTop: 4 }}>{subject.units} units â€¢ {isPeriodV2 ? 'Period grading (Prelim/Midterm/Final)' : `${subject.components.length} components`} â€¢ {subject.excludeFromGWA ? 'Excluded from GWA' : 'Included in GWA'}</div></div>
 
           {isPeriodV2 ? (
             <div style={{ display: 'grid', gap: 12 }}>
@@ -152,11 +153,11 @@ export function Simulator() {
                 </div>
                 <div style={{ marginTop: 12, display: 'grid', gap: 8 }}>
                   {simPeriod.periods.map((p) => { const realP = realPeriod.periods.find((x) => x.periodId === p.periodId); return (
-                    <div key={p.periodId} className="card-muted" style={{ padding: 12, display: 'grid', gridTemplateColumns: '1fr repeat(3, minmax(0,120px))', gap: 8, alignItems: 'center' }}>
+                    <div key={p.periodId} className="card-muted" style={{ padding: 12, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10, alignItems: 'center' }}>
                       <div style={{ fontSize: 13, fontWeight: 700 }}>{p.label}</div>
-                      <div style={{ fontSize: 12 }}><div className="muted">CS (60%)</div><div style={{ fontWeight: 700 }}>{p.classStanding === null ? '—' : formatGrade(p.classStanding)}</div></div>
-                      <div style={{ fontSize: 12 }}><div className="muted">Exam (40%)</div><div style={{ fontWeight: 700 }}>{p.majorExamPercent === null ? '—' : formatGrade(p.majorExamPercent)}</div></div>
-                      <div style={{ fontSize: 12 }}><div className="muted">Period</div><div style={{ fontWeight: 700 }}>{p.periodGrade === null ? 'Incomplete' : formatGrade(p.periodGrade)} <span className="muted" style={{ fontWeight: 400 }}>real {realP?.periodGrade == null ? '—' : formatGrade(realP.periodGrade)}</span></div></div>
+                      <div style={{ fontSize: 12 }}><div className="muted">CS (60%)</div><div style={{ fontWeight: 700 }}>{p.classStanding === null ? 'â€”' : formatGrade(p.classStanding)}</div></div>
+                      <div style={{ fontSize: 12 }}><div className="muted">Exam (40%)</div><div style={{ fontWeight: 700 }}>{p.majorExamPercent === null ? 'â€”' : formatGrade(p.majorExamPercent)}</div></div>
+                      <div style={{ fontSize: 12 }}><div className="muted">Period</div><div style={{ fontWeight: 700 }}>{p.periodGrade === null ? 'Incomplete' : formatGrade(p.periodGrade)} <span className="muted" style={{ fontWeight: 400 }}>real {realP?.periodGrade == null ? 'â€”' : formatGrade(realP.periodGrade)}</span></div></div>
                     </div>) })}
                 </div>
               </>
@@ -164,8 +165,8 @@ export function Simulator() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: 12 }}>
                 <div className="card-muted" style={{ padding: 16 }}><div className="muted" style={{ fontSize: 12, fontWeight: 600 }}>Real current grade</div><div style={{ fontSize: 28, fontWeight: 800, marginTop: 6, fontVariantNumeric: 'tabular-nums' }}>{formatGrade(real?.current ?? null)}</div></div>
                 <div className="card-muted" style={{ padding: 16 }}><div className="muted" style={{ fontSize: 12, fontWeight: 600 }}>Projected grade</div><div style={{ fontSize: 34, fontWeight: 800, marginTop: 6, fontVariantNumeric: 'tabular-nums', color: 'var(--color-accent-soft)' }}>{formatGrade(sim?.current ?? null)}</div></div>
-                <div className="card-muted" style={{ padding: 16 }}><div className="muted" style={{ fontSize: 12, fontWeight: 600 }}>Real needed for target</div><div style={{ fontSize: 22, fontWeight: 800, marginTop: 8, fontVariantNumeric: 'tabular-nums' }}>{!realNeeded ? '—' : realNeeded.needed === null ? (realNeeded.secured ? 'Secured' : realNeeded.noRemainingWork ? 'N/A' : '—') : formatGrade(realNeeded.needed)}</div></div>
-                <div className="card-muted" style={{ padding: 16 }}><div className="muted" style={{ fontSize: 12, fontWeight: 600 }}>Projected needed</div><div style={{ fontSize: 22, fontWeight: 800, marginTop: 8, fontVariantNumeric: 'tabular-nums' }}>{!simNeeded ? '—' : simNeeded.needed === null ? (simNeeded.secured ? 'Secured' : simNeeded.noRemainingWork ? 'N/A' : '—') : formatGrade(simNeeded.needed)}</div></div>
+                <div className="card-muted" style={{ padding: 16 }}><div className="muted" style={{ fontSize: 12, fontWeight: 600 }}>Score you need now</div><div style={{ fontSize: 22, fontWeight: 800, marginTop: 8, fontVariantNumeric: 'tabular-nums' }}>{!realNeeded ? '—' : realNeeded.needed === null ? (realNeeded.secured ? 'Target already secured' : realNeeded.noRemainingWork ? 'N/A' : '—') : formatGrade(realNeeded.needed)}</div></div>
+                <div className="card-muted" style={{ padding: 16 }}><div className="muted" style={{ fontSize: 12, fontWeight: 600 }}>Score you would need</div><div style={{ fontSize: 22, fontWeight: 800, marginTop: 8, fontVariantNumeric: 'tabular-nums' }}>{!simNeeded ? '—' : simNeeded.needed === null ? (simNeeded.secured ? 'Target already secured' : simNeeded.noRemainingWork ? 'N/A' : '—') : formatGrade(simNeeded.needed)}</div></div>
               </div>
             )}
             <div style={{ marginTop: 14, padding: 14, borderRadius: 12, background: 'rgba(139,92,246,0.08)', border: '1px solid rgba(139,92,246,0.18)' }}>

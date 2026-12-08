@@ -1,6 +1,6 @@
 ﻿import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Plus, Search, Pencil, Trash2, X } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Plus, Search, Pencil, Trash2, X, ArrowRight } from 'lucide-react'
 import type { GradeComponent, Subject } from '../types'
 import { Button, Card, EmptyState, Field, Input, Modal, ProgressBar, Select } from '../components/ui'
 import { useSubjects } from '../hooks/useSubjects'
@@ -69,6 +69,7 @@ function subjectSummary(subject: Subject): { current: string; progress: number; 
 }
 
 export function Subjects() {
+  const navigate = useNavigate()
   const { subjects, invalidRecords, loading, error, refresh, create, update, remove } = useSubjects()
   const { templates } = useTemplates()
   const [query, setQuery] = useState('')
@@ -96,7 +97,13 @@ export function Subjects() {
   const weightOk = weightValidation.valid
 
   function openAdd() { setForm(emptyForm()); setSelectedTemplateId(''); setComponentToRemove(null); setNotice(null); setModalOpen(true) }
-  function openEdit(s: Subject) { if (s.gradingModel === 'period-v2') { setNotice('Period-grading subjects are edited from Subject Details (periods/categories/exam).'); return } setForm({ id: s.id, name: s.name, units: String(s.units), excludeFromGWA: !!s.excludeFromGWA, gradingModel: 'legacy-v1', components: toComponentForms(s) }); setSelectedTemplateId(''); setComponentToRemove(null); setNotice(null); setModalOpen(true) }
+  function openEdit(s: Subject) {
+    if (s.gradingModel === 'period-v2') {
+      navigate(`/subjects/${s.id}`)
+      return
+    }
+    setForm({ id: s.id, name: s.name, units: String(s.units), excludeFromGWA: !!s.excludeFromGWA, gradingModel: 'legacy-v1', components: toComponentForms(s) }); setSelectedTemplateId(''); setComponentToRemove(null); setNotice(null); setModalOpen(true)
+  }
 
   function applyTemplate(templateId: string) {
     setSelectedTemplateId(templateId)
@@ -221,9 +228,9 @@ export function Subjects() {
                       <ProgressBar value={sum.progress} label={`${s.name} completion`} />
                     </div>
                   </Link>
-                  <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
-                    <Button variant="secondary" size="sm" aria-label={`Edit ${s.name}`} onClick={() => openEdit(s)}><Pencil size={14} /> Edit</Button>
-                    <Button variant="ghost" size="sm" aria-label={`Delete ${s.name}`} onClick={() => setDeleteId(s.id)}><Trash2 size={14} /> Delete</Button>
+                  <div style={{ display: 'flex', gap: 8, flexShrink: 0, flexWrap: 'wrap' }}>
+                    <Button variant="secondary" size="sm" aria-label={s.gradingModel === 'period-v2' ? `Open ${s.name} details` : `Edit ${s.name}`} onClick={() => openEdit(s)}>{s.gradingModel === 'period-v2' ? <><ArrowRight size={14} aria-hidden="true" /> Open</> : <><Pencil size={14} aria-hidden="true" /> Edit</>}</Button>
+                    <Button variant="ghost" size="sm" aria-label={`Delete ${s.name}`} onClick={() => setDeleteId(s.id)} style={{ color: '#ffb4b4' }}><Trash2 size={14} aria-hidden="true" /> Delete</Button>
                   </div>
                 </div>
               </Card>
@@ -232,7 +239,7 @@ export function Subjects() {
         </div>
       )}
 
-      <Modal open={modalOpen} title={editing ? 'Edit subject' : 'Add subject'} description="{form.gradingModel === 'period-v2' && !editing ? 'Creates a period-based subject (Prelim/Midterm/Final). Configure Class Standing and Major Exam in Subject Details.' : 'Configure subject details and grading components. Weights must total 100% before saving.'}" onClose={() => !saving && setModalOpen(false)}
+      <Modal open={modalOpen} title={editing ? 'Edit subject' : 'Add subject'} description={form.gradingModel === 'period-v2' && !editing ? 'Creates a Prelim/Midterm/Final subject. Configure categories and exams in Subject Details.' : 'Set subject details and grading components.'} onClose={() => !saving && setModalOpen(false)}
         footer={<><Button variant="ghost" onClick={() => setModalOpen(false)} disabled={saving}>Cancel</Button><Button onClick={() => void save()} disabled={saving}>{saving ? 'Saving…' : (editing ? 'Save changes' : 'Save subject')}</Button></>}>
         {!editing ? (
           <Field label="Grading model" htmlFor="sub-model" hint="Legacy = flat components. Period grading = Prelim/Midterm/Final (60% Class Standing + 40% Major Exam).">
@@ -266,7 +273,7 @@ export function Subjects() {
           <Button variant="secondary" size="sm" onClick={addComponent}><Plus size={14} /> Add component</Button>
         </div>
         <div style={{ display: 'grid', gap: 10 }}>
-          {form.components.map((c, idx) => (<div key={c.id} className="card-muted" style={{ padding: 12 }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', marginBottom: 10 }}><div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)' }}>Component {idx + 1}</div><button className="btn btn-ghost btn-sm" aria-label={`Remove ${c.name || `component ${idx + 1}`}`} onClick={() => setComponentToRemove(c.id)}><X size={14} /> Remove</button></div><div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.4fr) minmax(90px,.6fr) minmax(90px,.6fr)', gap: 8 }}><div><label className="label" htmlFor={`c-name-${c.id}`}>Name</label><Input id={`c-name-${c.id}`} value={c.name} onChange={(e) => updateComponent(c.id, { name: e.target.value })} placeholder="e.g. Quizzes" /></div><div><label className="label" htmlFor={`c-weight-${c.id}`}>Weight %</label><Input id={`c-weight-${c.id}`} type="number" min={0} max={100} value={c.weight} onChange={(e) => updateComponent(c.id, { weight: e.target.value })} /></div><div><label className="label" htmlFor={`c-drop-${c.id}`}>Drop lowest</label><Input id={`c-drop-${c.id}`} type="number" min={0} step={1} value={c.dropLowest} onChange={(e) => updateComponent(c.id, { dropLowest: e.target.value })} placeholder="0" /></div></div></div>))}
+          {form.components.map((c, idx) => (<div key={c.id} className="card-muted" style={{ padding: 12 }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', marginBottom: 10 }}><div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary)' }}>Component {idx + 1}</div><button className="btn btn-ghost btn-sm" aria-label={`Remove ${c.name || `component ${idx + 1}`}`} onClick={() => setComponentToRemove(c.id)}><X size={14} /> Remove</button></div><div className="component-editor-grid"><div><label className="label" htmlFor={`c-name-${c.id}`}>Name</label><Input id={`c-name-${c.id}`} value={c.name} onChange={(e) => updateComponent(c.id, { name: e.target.value })} placeholder="e.g. Quizzes" /></div><div><label className="label" htmlFor={`c-weight-${c.id}`}>Weight %</label><Input id={`c-weight-${c.id}`} type="number" min={0} max={100} value={c.weight} onChange={(e) => updateComponent(c.id, { weight: e.target.value })} /></div><div><label className="label" htmlFor={`c-drop-${c.id}`}>Drop lowest</label><Input id={`c-drop-${c.id}`} type="number" min={0} step={1} value={c.dropLowest} onChange={(e) => updateComponent(c.id, { dropLowest: e.target.value })} placeholder="0" /></div></div></div>))}
         </div>
         <div style={{ marginTop: 12, padding: 12, borderRadius: 12, border: `1px solid ${weightOk ? 'rgba(74,222,128,0.25)' : 'rgba(251,191,36,0.28)'}`, background: weightOk ? 'rgba(74,222,128,0.06)' : 'rgba(251,191,36,0.06)' }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13 }}><span style={{ fontWeight: 600 }}>Total weight</span><span className="tnum" style={{ fontWeight: 700 }}>{weightTotal}%</span></div><div style={{ marginTop: 4, fontSize: 12, color: weightOk ? '#b7f0c9' : '#f6d58a' }}>{weightOk ? 'Weights total 100%. This configuration can be saved.' : weightValidation.missing > 0 ? `Missing ${weightValidation.missing}% to reach 100%. Saving is blocked until total is valid.` : `Excessive by ${weightValidation.excessive}%. Saving is blocked until total is valid.`}</div></div>
         </>)}

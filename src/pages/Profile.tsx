@@ -166,7 +166,7 @@ export function Profile() {
       <div style={{ marginBottom: 24 }}>
         <div className="eyebrow">Profile</div>
         <h1 className="page-title">Settings</h1>
-        <p className="muted" style={{ margin: '6px 0 0', fontSize: 14 }}>Local preferences, backups, and exports.</p>
+        <p className="muted" style={{ margin: '6px 0 0', fontSize: 14 }}>Your preferences, backups, and exports. Everything stays on this device.</p>
       </div>
 
       {notice ? <div className="card" role="status" aria-live="polite" style={{ padding: 12, marginBottom: 16, borderColor: 'rgba(139,92,246,0.28)', color: 'var(--color-text-secondary)', fontSize: 13 }}>{notice}</div> : null}
@@ -182,7 +182,7 @@ export function Profile() {
               <Button type="button" variant={gradingScale === 'philippine' ? 'primary' : 'secondary'} size="sm" disabled={formDisabled} onClick={() => { setGradingScale('philippine'); setNotice(null) }} aria-pressed={gradingScale === 'philippine'}>Philippine (stored)</Button>
             </div>
           </Field>
-          <p className="field-hint" id="scale-hint" style={{ marginTop: -8, marginBottom: 16 }}>Calculations currently use percentage grades. Philippine scale is saved only (no transmutation applied).</p>
+          <p className="field-hint" id="scale-hint" style={{ marginTop: -8, marginBottom: 16 }}>Grades are calculated as percentages right now. The Philippine scale is saved as a preference only (no automatic conversion).</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 12 }}>
             <Field label="Passing mark" htmlFor="passing"><Input id="passing" type="number" min={0} max={100} value={passingMark} disabled={formDisabled} onChange={(e) => { setPassingMark(e.target.value); setNotice(null) }} /></Field>
             <Field label="Target grade" htmlFor="target"><Input id="target" type="number" min={0} max={100} value={targetGrade} disabled={formDisabled} onChange={(e) => { setTargetGrade(e.target.value); setNotice(null) }} /></Field>

@@ -41,7 +41,7 @@ export function PwaStatus() {
           <Download size={15} aria-hidden="true" />
           <span style={{ flex: 1 }}>Install Gradex for quick offline access.</span>
           <Button size="sm" variant="secondary" onClick={() => void promptInstall()}>Install</Button>
-          <button type="button" className="pwa-dismiss" aria-label="Dismiss install message" onClick={dismissInstall}>
+          <button type="button" className="pwa-dismiss" aria-label="Dismiss install message" title="Dismiss" onClick={dismissInstall}>
             <X size={16} aria-hidden="true" />
           </button>
         </div>

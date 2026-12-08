@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type HTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
+import { Children, cloneElement, isValidElement, useEffect, useId, useRef, type ButtonHTMLAttributes, type HTMLAttributes, type InputHTMLAttributes, type ReactElement, type ReactNode, type SelectHTMLAttributes } from 'react'
 import { X } from 'lucide-react'
 import { cn } from '../lib/utils'
 
@@ -55,13 +55,31 @@ export function SectionHeader({
 }
 
 export function Field({ label, htmlFor, hint, error, children }: { label: string; htmlFor?: string; hint?: string; error?: string; children: ReactNode }) {
-  const hintId = htmlFor ? `${htmlFor}-hint` : undefined
-  const errorId = htmlFor ? `${htmlFor}-error` : undefined
+  const generatedId = useId()
+  const baseId = htmlFor ?? `field-${generatedId.replace(/:/g, '')}`
+  const hintId = hint ? `${baseId}-hint` : undefined
+  const errorId = error ? `${baseId}-error` : undefined
+  const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined
+
+  const childArray = Children.toArray(children)
+  const control = childArray.length === 1 && isValidElement(childArray[0]) ? childArray[0] as ReactElement<Record<string, unknown>> : null
+  const mergedDescribedBy = [control?.props['aria-describedby'] as string | undefined, describedBy]
+    .filter(Boolean)
+    .flatMap((value) => String(value).trim().split(/\s+/))
+    .filter((value, index, arr) => value.length > 0 && arr.indexOf(value) === index)
+    .join(' ') || undefined
+  const enhancedChild = control
+    ? cloneElement(control, {
+        'aria-describedby': mergedDescribedBy,
+        'aria-invalid': error ? true : control.props['aria-invalid'],
+      })
+    : children
+
   return (
     <div className="field">
       <label className="label" htmlFor={htmlFor}>{label}</label>
-      {children}
-      {hint && !error ? <div className="field-hint" id={hintId}>{hint}</div> : null}
+      {enhancedChild}
+      {hint ? <div className="field-hint" id={hintId}>{hint}</div> : null}
       {error ? <div className="field-error" role="alert" id={errorId}>{error}</div> : null}
     </div>
   )

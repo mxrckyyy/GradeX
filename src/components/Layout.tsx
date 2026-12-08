@@ -2,6 +2,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Home, BookOpen, BarChart3, User, GraduationCap } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { PwaStatus } from './PwaStatus'
+import { DbLifecycleStatusBanner } from './DbLifecycleStatus'
 
 const navItems = [
   { to: '/', label: 'Home', icon: Home },
@@ -55,6 +56,7 @@ export function Layout() {
         <main className="main-content" id="main-content" tabIndex={-1}>
           <div className="page-wrap">
             <PwaStatus />
+            <DbLifecycleStatusBanner />
             <Outlet />
           </div>
         </main>
